@@ -1,6 +1,8 @@
 import cv2
 from pathlib import Path
+import argparse
 import pytesseract
+from game4 import GameKorakPoKorak
 
 def handle_mouse_event(event, x, y, flags, param):
     if event == cv2.EVENT_LBUTTONDOWN:
@@ -18,39 +20,6 @@ GAMES = (
 )
 CURRENT_ROUND = 0
 CURRENT_GAME = GAMES[0]
-
-def normalize_frame():
-    return
-
-def crop_slagalica_frame():
-    return 
-
-def crop_moj_broj_frame():
-    return 
-
-def crop_korak_po_korak(frame: cv2.typing.MatLike) -> dict[cv2.typing.MatLike]:
-    yoffset = 110
-    rows_count = 7
-
-    clues = []
-
-    min_y = 98
-    max_y = 183 
-    min_x = 180
-    max_x = 1474
-
-    for _ in range(rows_count):
-        crop = frame[min_y:max_y, min_x:max_x]
-        clues.append(crop)
-        min_y += yoffset
-        max_y += yoffset
-
-    target = frame[898:994, 445:1473]
-
-    return {
-        "target": target,
-        "clues": clues,
-    }
 
 def crop_frame():
     match CURRENT_GAME:
@@ -79,45 +48,43 @@ def main():
 
     cap = cv2.VideoCapture(video_path, cv2.CAP_FFMPEG)
 
+    ## video data
     fps = cap.get(cv2.CAP_PROP_FPS)
     frame_spread = 1 / fps
     width = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
     height = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
     print(f"Frame data: Width={width} Height={height} Fps={fps} Frame Spread={frame_spread}")
 
-    SLAGALICA_ROUND_1_MSEC_OFFSET = ((9 * 60) + 45) * 1000
-    cap.set(cv2.CAP_PROP_POS_MSEC, SLAGALICA_ROUND_1_MSEC_OFFSET)
+    KORAK_PO_KORAK_ROUND_1_MSEC_OFFSET = ((9 * 60) + 45) * 1000
+    cap.set(cv2.CAP_PROP_POS_MSEC, KORAK_PO_KORAK_ROUND_1_MSEC_OFFSET)
 
-    winname = "frame window"
+    game = GameKorakPoKorak()
 
-    ok, frame = cap.read()
+    ok, mat = cap.read()
     if ok:
-        cropped = crop_korak_po_korak(frame)
-        clues = cropped["clues"]
+        data = game.main_frames(mat)
+        steps = data["step_frames"]
+        goal = data["goal_frame"]
 
-        target = cropped["target"]
-        # gray_target = cv2.cvtColor(target, cv2.COLOR_BGR2GRAY)
+        # cv2.imshow("goal crop", goal)
+        cv2.imshow("main frame", mat)
+        cv2.setMouseCallback("main frame", handle_mouse_event, mat)
 
-        _, binary = cv2.threshold(target, 127, 255, cv2.THRESH_BINARY, None)
-        cv2.imshow(winname, binary)
-        # cv2.imwrite(frames_dir / "test_gray.png", gray_target)
+        for id, frame in enumerate(steps):
+            frame = game._normalize_frame(frame)
+            cv2.imshow(f"step_{id}", frame)
+            path = frames_dir / f"step_{id}_({game.image_to_string(frame)}).png"
+            cv2.imwrite(
+                path,
+                frame
+            )
 
-        target_str = pytesseract.image_to_string(
-            image=binary,
-            lang='eng',
-            config=r'--psm 6',
-            timeout=5
+        goal = game._normalize_frame(goal)
+        cv2.imshow("goal", goal)
+        cv2.imwrite(
+            frames_dir / f"goal_{game.image_to_string(goal)}.png",
+            goal 
         )
-        print(target_str)
-
-        # for cropped in clues:
-        #     text = pytesseract.image_to_string(cropped, lang="srp")
-        #     if text == "":
-        #         print("couldn't extract text from cropped frame")
-        #         exit()
-        #     print(text)
-        # cv2.imshow(winname, frame)
-        # cv2.setMouseCallback(winname, handle_mouse_event, frame)
 
         if cv2.waitKey(0) & 0xFF == ord('q'):
             cv2.destroyAllWindows()
