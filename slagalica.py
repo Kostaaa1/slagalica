@@ -1,0 +1,54 @@
+import cv2, pytesseract, re
+from dataclasses import dataclass, field
+
+@dataclass
+class BoxPos:
+    min_x: int 
+    max_x: int 
+    min_y: int 
+    max_y: int 
+
+@dataclass
+class TargetBox:
+    box_pos: BoxPos 
+    box_bg_rgb: tuple[int, int, int]
+
+@dataclass
+class Game:
+    target_box: TargetBox
+    started_at: float | None = None
+    ended_at: float | None = None
+    p1_pts: int | None = None
+    p2_pts: int | None = None
+    round_winner: str | None = None
+    data: object = None
+
+class Slagalica:
+    def __init__(self):
+        self.games = list()
+        num_of_games = 7
+        # self.games = [Game() for _ in range(num_of_games)]
+
+    def _normalize_frame(self, mat: cv2.typing.MatLike) -> cv2.typing.MatLike:
+        mat = cv2.cvtColor(mat, cv2.COLOR_BGR2GRAY)
+        mat = cv2.resize(mat, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        _, mat = cv2.threshold(mat, 180, 255, cv2.THRESH_BINARY)
+        mat = cv2.bitwise_not(mat)
+        return mat
+
+    def _remove_escape_chars(self, target: str) -> str:
+        value = re.sub(r'[\x00-\x1f\x7f]', '', target)
+        # return value.rstrip(". ")
+        return value
+
+    def image_to_string(self, mat: cv2.typing.MatLike) -> str:
+        str = pytesseract.image_to_string(
+            image=mat,
+            lang='srp',
+            config=r'--psm 6',
+            timeout=5
+        )
+        return self._remove_escape_chars(str)
+    
+    def check_for_text(self, pos: dict[str,int]):
+            return pos
