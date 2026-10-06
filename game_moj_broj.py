@@ -1,0 +1,20 @@
+import re, cv2, numpy as np
+from slagalica import BoxPos
+from score import Score, TextReader
+
+class GameMojBroj:
+    def __init__(self, frame: cv2.typing.MatLike, started_at_msec: float, ended_at_msec: float, image_reader: TextReader):
+        self.score = self.score = Score(
+            blue_box_pos=BoxPos(min_x=105, max_x=187, min_y=228, max_y=264),
+            red_box_pos=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264),
+            image_reader=image_reader
+        )
+
+        if not self.frame_contains_board(frame):
+            raise ValueError("Frame does not containt the board")
+
+    def frame_contains_board(self, img: cv2.typing.MatLike) -> bool:
+        if not self.score.check_presence(img):
+            return False
+
+        return True

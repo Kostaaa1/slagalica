@@ -1,24 +1,11 @@
-import cv2, os
+import cv2
 from pathlib import Path
 import argparse
 from game_korak_po_korak import GameKorakPoKorak
-from slagalica import Slagalica
-import numpy
-
-def handle_mouse_event(event, x, y, flags, param):
-    if event == cv2.EVENT_LBUTTONDOWN:
-        print(f"Left click event captured: X={x} Y={y}")
-        cv2.circle(param, (x, y), 20, (255, 0, 0), -1)
-
-# Prep:
-# 1. process all videos from dedicated 
-# loop:
-    # intro:
-    # 1.) intro - detect ep number, cyclus, host/presenter name
-    # 2.) intro - detect players names and their starting points
-
-    # detect end of each round - this indicates that snapshot should happened and collecting all/missing data
-    # when 
+from game_slagalica import GameSlagalica
+from game_moj_broj import GameMojBroj
+from game_skocko import GameSkocko
+from pytesseract_reader import PytesseractReader
 
 GAMES = (
     "GAME_SLAGALICA", 
@@ -41,7 +28,6 @@ def main():
     static_dir = BASE_DIR / "static"
     filepath = BASE_DIR / args.filename
     frames_dir = static_dir / "frames" / filepath.stem
-
     frames_dir.mkdir(parents=True, exist_ok=True)
 
     cap = cv2.VideoCapture(filepath)
@@ -59,80 +45,68 @@ def main():
 
     ##### TESTING #####
     ## started_at 08:20
-    started_at_msec = (8 * 60 + 20) * 1000
     ## got answer at 09:25
-    answered_at_msec = ((9 * 60) + 25) * 1000
+    # answered_at_msec = ((9 * 60) + 25) * 1000
     ## ended_at 09:53
     ended_at_msec = ((9 * 60) + 53) * 1000
     ###################
 
-    cap.set(cv2.CAP_PROP_POS_MSEC, started_at_msec)
+    image_reader = PytesseractReader()
 
+    game_first_frame = (11 * 60 + 33) * 1000
+    cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
+    ok, image = cap.read()
+    kpk = GameSkocko(image, game_first_frame, ended_at_msec, image_reader) # winname = "Skocko"
+    # winname = "Skocko"
+    # cv2.imshow(winname, image)
+    # cv2.setMouseCallback(winname, handle_mouse_event, image)
 
-    ######### PLAY EVERY_N FRAMES PER SECOND #########
-    # i = 0
-    # while cap.grab():
-    #     print(fps, i, frames_per_second, i % frames_per_second == 0)
-    #     if i % frames_per_second == 0:
-    #         # print("found frame", i)
-    #         ok, frame = cap.retrieve()
-    #         cv2.imshow("test", frame)
-    #         frame_at_msec = int(i / fps * 1000)
-    #         print(frame_at_msec)
-    #         if cv2.waitKey(1000) & 0xFF == ord('q'):
-    #             cv2.destroyAllWindows()
-    #             cap.release()
-    #     i+=1
-    ######################################################
+    game_first_frame = (1 * 60 + 53) * 1000
+    cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
+    ok, image = cap.read()
+    kpk = GameSlagalica(image, game_first_frame, ended_at_msec, image_reader)
+    # winname = "Slagalica"
+    # cv2.imshow(winname, image)
+    # cv2.setMouseCallback(winname, handle_mouse_event, image)
 
-    # _, img = cap.read()
-    # img = cv2.imread()
-    # boxes = cv2.selectROIs("Draw boxes", img, showCrosshair=False)
-    # cv2.destroyAllWindows()
-    # for i, (x, y, w, h) in enumerate(boxes):
-    #     print(f"box {i}: crop={w}:{h}:{x}:{y}")
+    game_first_frame = (8 * 60 + 24) * 1000
+    cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
+    ok, image = cap.read()
+    kpk = GameKorakPoKorak(image, game_first_frame, ended_at_msec, image_reader)
+    # winname = "Korak po korak"
+    # cv2.imshow(winname, image)
+    # cv2.setMouseCallback(winname, handle_mouse_event, image)
 
-    # slagalica = GameKorakPoKorak()
-    # game = Slagalica()
+    game_first_frame = ((5 * 60 + 1) * 1000)
+    cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
+    ok, image = cap.read()
+    kpk = GameMojBroj(image, game_first_frame, ended_at_msec, image_reader)
+    # winname = "Moj broj"
+    # cv2.imshow(winname, image)
+    # cv2.setMouseCallback(winname, handle_mouse_event, image)
 
-    ok, mat = cap.read()
-    ok, mat = cap.read()
-    ok, mat = cap.read()
-    ok, mat = cap.read()
-    if ok:
-        try:
-            kpk = GameKorakPoKorak(mat, started_at_msec, ended_at_msec)
-            cv2.imshow("main frame", mat)
-            cv2.setMouseCallback("main frame", handle_mouse_event, mat)
+    if cv2.waitKey(0) & 0xFF == ord('q'):
+        cv2.destroyAllWindows()
+        cap.release()
 
-            path = frames_dir / f"board_korak_po_korak.png"
-            cv2.imwrite(path, mat)
-
-            if cv2.waitKey(0) & 0xFF == ord('q'):
-                cv2.destroyAllWindows()
-                cap.release()
-
-        except ValueError as e:
-            print(e)
-
-        # data = slagalica.crop_frames(mat)
-        # steps = data["step_frames"]
-        # goal = data["goal_frame"]
-        # data = kpk.crop_points(mat)
-        # cv2.imshow("player1", data["player_1"])
-        # cv2.imshow("player2", data["player_2"])
-
-    #     for id, frame in enumerate(steps):
-    #         id += 1
-    #         frame = game._normalize_frame(frame)
-    #         cv2.imshow(f"step_{id}", frame)
-    #         path = frames_dir / f"step_{id}_({game.image_to_string(frame)}).png"
-            # cv2.imwrite(path, frame)
-
-    #     goal = game._normalize_frame(goal)
-    #     cv2.imshow("goal crop", goal)
-    #     goal_path = frames_dir / f"goal_{game.image_to_string(goal)}.png"
-    #     cv2.imwrite(goal_path, goal)
 
 if __name__ == "__main__":
     main()
+
+
+# ######## PLAY EVERY_N FRAMES PER SECOND #########
+# i = 0
+# while cap.grab():
+#     print(fps, i, frames_per_second, i % frames_per_second == 0)
+#     if i % frames_per_second == 0:
+#         # print("found frame", i)
+#         ok, frame = cap.retrieve()
+#         cv2.imshow("test", frame)
+#         frame_at_msec = int(i / fps * 1000)
+#         print(frame_at_msec)
+#         if cv2.waitKey(1000) & 0xFF == ord('q'):
+#             cv2.destroyAllWindows()
+#             cap.release()
+#     i+=1
+# #####################################################
+
