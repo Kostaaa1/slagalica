@@ -1,5 +1,5 @@
 import cv2, numpy as np
-from slagalica import TargetBox, BoxPos, TextReader
+from slagalica import BoxPos, TextReader
 from round import Round
 from score import Score
 
@@ -32,9 +32,13 @@ class ClueBox:
 
 class GameKorakPoKorak:
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
-    def __init__(self, img: cv2.typing.MatLike, started_at_msec: float, ended_at_msec: float, reader: TextReader):
-        self.__initilize_rounds__()
-        self.__initialize_answer_box__()
+    def __init__(self, img: cv2.typing.MatLike, reader: TextReader):
+        total_rounds = 2
+        self.current_round = 1
+        self.rounds = [Round() for _ in range(total_rounds)]
+
+        self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
+
         self.score = Score(
             blue_box_pos=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436),
             red_box_pos=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436),
@@ -45,26 +49,15 @@ class GameKorakPoKorak:
             raise ValueError("img does not containt the board")
 
         self.clue_box = ClueBox()
-        self.started_at_msec = started_at_msec
-        self.answered_at_msec = ended_at_msec
+        # self.started_at_msec = started_at_msec
+        # self.answered_at_msec = ended_at_msec
         self.ended_at_msec: float
         self.blue_score: int = 0
         self.red_score: int = 0
         self.is_board_detected = False
         self.player_1_pts = None
         self.player_2_pts = None
-      
-    def __initialize_answer_box__(self):
-        self.answer_box = TargetBox(
-            box_pos=BoxPos(min_x=198, max_x=656, min_y=400, max_y=440),
-            box_bg_rgb=(255, 255, 255),
-        )
-
-    def __initilize_rounds__(self):
-        total_rounds = 2
-        self.current_round = 1
-        self.rounds = [Round() for _ in range(total_rounds)]
-
+    
     def image_contains_game_board(self, img: cv2.typing.MatLike) -> bool:
         if not self.score.check_presence(img):
             return False
@@ -75,7 +68,7 @@ class GameKorakPoKorak:
         return False
 
     def goal_img(self, mat: cv2.typing.MatLike) -> cv2.typing.MatLike:
-        pos = self.answer_box.box_pos
+        pos = self.answer_box
         cropped_goal = mat[
             pos.min_y:pos.max_y, 
             pos.min_x:pos.max_x,

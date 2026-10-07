@@ -37,9 +37,10 @@ class Score:
     def check_presence(self, img: cv2.typing.MatLike) -> bool:
         blue_score_img, red_score_img = self.score_images(img)
 
-        # blue_score, red_score = self.read_scores(blue_score_img, red_score_img)
-        # print("\nBLUE SCORE")
+        blue_score, red_score = self.read_scores(blue_score_img, red_score_img)
+        print(f"Round score: Blue={blue_score} - Red={red_score}")
 
+        print("BLUE HSV")
         hsvblue = cv2.cvtColor(blue_score_img, cv2.COLOR_BGR2HSV)
         for i, name in enumerate("HSV"):
             ch = hsvblue[:, :, i]
@@ -48,10 +49,9 @@ class Score:
                 "min", ch.min(), 
                 "median", np.median(ch), 
                 "max", ch.max(), 
-                # "unique - return counts", np.unique(ch, return_counts=True),
             )
 
-        print("\nRED SCORE")
+        print("RED HSV")
         hsvblue = cv2.cvtColor(red_score_img, cv2.COLOR_BGR2HSV)
         for i, name in enumerate("HSV"):
             ch = hsvblue[:, :, i] 
@@ -60,7 +60,6 @@ class Score:
                 "min", ch.min(), 
                 "median", np.median(ch), 
                 "max", ch.max(), 
-                # "unique - return counts", np.unique(ch, return_counts=True),
             )
 
         return True
