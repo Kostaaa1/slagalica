@@ -14,7 +14,11 @@ class BoxPos:
         assert (
             self.min_x > self.max_x
         ), f"Assert: min_x must not be larger then max_x: min_x={self.min_x} max_x={self.max_x}"
+
         return self.max_x - self.min_x
+
+    def crop(self, frame: cv2.typing.MatLike) -> cv2.typing.MatLike:
+        return frame[self.min_y:self.max_y, self.min_x:self.max_x]
 
     def height(self) -> int:
         assert (

@@ -1,23 +1,6 @@
-from dataclasses import dataclass, field, InitVar
+from dataclasses import dataclass
 import cv2, numpy as np
 from slagalica import BoxPos, TextReader
-
-
-def parse_score(score: str) -> int:
-    score = score.strip()
-
-    if not score:
-        raise ValueError(
-            f"Failed to read score from frame: got empty string: got={score}"
-        )
-
-    if not score.isdecimal():
-        raise ValueError(
-            f"Failed to read score from frame: got non-decimal number: got={score}"
-        )
-
-    return int(score)
-
 
 @dataclass
 class Score:
@@ -27,21 +10,9 @@ class Score:
     blue_player_name: str = ""
     red_player_name: str = ""
 
-    def score_images(self, img: cv2.typing.MatLike):
-        blue_pos = self.blue_box_pos
-        blue_score_img = img[
-            blue_pos.min_y : blue_pos.max_y,
-            blue_pos.min_x : blue_pos.max_x,
-        ]
-        red_pos = self.red_box_pos
-        red_score_img = img[
-            red_pos.min_y : red_pos.max_y,
-            red_pos.min_x : red_pos.max_x,
-        ]
-        return (blue_score_img, red_score_img)
-
     def check_presence(self, img: cv2.typing.MatLike) -> bool:
-        blue_score_img, red_score_img = self.score_images(img)
+        blue_score_img = self.blue_box_pos.crop(img)
+        red_score_img = self.red_box_pos.crop(img)
 
         blue_score, red_score = self.read_scores(blue_score_img, red_score_img)
         print(f"Round score: Blue={blue_score} - Red={red_score}")
@@ -50,41 +21,17 @@ class Score:
         hsvblue = cv2.cvtColor(blue_score_img, cv2.COLOR_BGR2HSV)
         for i, name in enumerate("HSV"):
             ch = hsvblue[:, :, i]
-            print(
-                name,
-                "min",
-                ch.min(),
-                "median",
-                np.median(ch),
-                "max",
-                ch.max(),
-            )
+            print(name,"min",ch.min(),"max",ch.max())
 
         print("RED HSV")
         hsvblue = cv2.cvtColor(red_score_img, cv2.COLOR_BGR2HSV)
         for i, name in enumerate("HSV"):
             ch = hsvblue[:, :, i]
-            print(
-                name,
-                "min",
-                ch.min(),
-                "median",
-                np.median(ch),
-                "max",
-                ch.max(),
-            )
+            print(name,"min",ch.min(),"max",ch.max())
 
         return True
 
-    def read_scores(
-        self, blue_score_img: cv2.typing.MatLike, red_score_img: cv2.typing.MatLike
-    ):
-        blue_score = self.image_reader.read_decimal(blue_score_img)
-        red_score = self.image_reader.read_decimal(red_score_img)
-        return blue_score, red_score
-
-    # def winner(self, img: cv2.typing.MatLike):
-    #     blue_score, red_score = self.read_scores(img)
-    #     if blue_score > red_score:
-    #     if blue_score < red_score:
-    #     if blue_score == red_scoe:
+    def read_scores(self, blue_score: cv2.typing.MatLike, red_score: cv2.typing.MatLike):
+        blue = self.image_reader.read_decimal(blue_score)
+        red = self.image_reader.read_decimal(red_score)
+        return blue, red

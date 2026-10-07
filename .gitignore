@@ -4,3 +4,4 @@
 *.webm
 __pycache__
 .vscode
+.venv

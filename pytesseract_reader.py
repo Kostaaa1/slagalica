@@ -1,6 +1,5 @@
-import cv2, pytesseract, re, numpy as np
+import cv2, pytesseract, re
 from pathlib import Path
-
 
 class PytesseractReader:
     def __init__(self):
@@ -28,8 +27,8 @@ class PytesseractReader:
         # FORCE WHITE BACKGROUND WITH WHITE TEXT
         # checking average pixel color: dark = <= 127 | white > 127
         # if <= 127 then we inverse colors to get what tesseract expects
-        mean = np.mean(img)
-        if mean <= 127:
+        # mean = img.mean()
+        if img.mean() <= 127:
             img = cv2.bitwise_not(img)
 
         # add padding - white border
@@ -59,7 +58,6 @@ class PytesseractReader:
             config="--psm 6 -c tessedit_char_whitelist=0123456789",
             timeout=5,
         )
-        print("READ FROM PYTESSERACT", str)
         return int(self.normalize_pyesseract_text(str))
 
     def read_char(self, img: cv2.typing.MatLike) -> str:

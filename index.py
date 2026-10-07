@@ -21,17 +21,16 @@ GAMES = (
 CURRENT_ROUND = 0
 CURRENT_GAME = GAMES[0]
 
-
 def handle_mouse_event(event, x, y, flags, param):
     if event == cv2.EVENT_LBUTTONDOWN:
         print(f"Left click event captured: X={x} Y={y}")
         cv2.circle(param, (x, y), 20, (255, 0, 0), -1)
 
-
 DATA = {
         "Slagalica 4.10.2026. ｜ 203. ciklus [5Cl9KorEM2Y].mp4": {
             "slagalica": (1 * 60 + 53) * 1000,
-            "moj_broj": (5 * 60 + 1) * 1000,
+            # "moj_broj": (5 * 60 + 1) * 1000,
+            "moj_broj": (6 * 60 + 28) * 1000, # with answers
             "korak_po_korak": (8 * 60 + 24) * 1000,
             "skocko": (11 * 60 + 33) * 1000,
             "spojnice": (13 * 60 + 41) * 1000,
@@ -71,12 +70,7 @@ GAME_CLASSES = {
 
 def main():
     parser = argparse.ArgumentParser(description=".")
-    parser.add_argument(
-        "filename",
-        type=str,
-        nargs="?",
-        help="Process only this video from DATA (default: all of them)",
-    )
+    parser.add_argument("filename",type=str,nargs="?",help="some issue",)
     args = parser.parse_args()
     BASE_DIR = Path(__file__).resolve().parent
     static_dir = BASE_DIR / "static"
@@ -89,7 +83,7 @@ def main():
         filepath = videos_dir / f.name
         if args.filename and filepath != BASE_DIR / args.filename:
             continue
-        
+
         timestamps = DATA.get(f.name)
         if timestamps == None:
             continue
@@ -125,12 +119,7 @@ def main():
             cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
             ok, image = cap.read()
             assert ok, "frame must be read"
-
             game = game_class(image, image_reader)
-
-            # cv2.imshow(game_name, image)
-            # if cv2.waitKey(0) & 0xFF == ord("q"):
-            #     cv2.destroyAllWindows()
 
         cap.release()
 
@@ -150,4 +139,4 @@ if __name__ == "__main__":
 #         if cv2.waitKey(1000) & 0xFF == ord('q'):
 #             cv2.destroyAllWindows()
 #     i+=1
-# #####################################################
+# ##################################################

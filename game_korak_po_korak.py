@@ -8,25 +8,16 @@ class ClueBox:
     def __init__(self):
         self.clue_y_offset = 49
         self.clue_total = 7
-        self.clue_min_y = 40
-        self.clue_max_y = 80
-        self.clue_min_x = 80
-        self.clue_max_x = 656
+        self.clue_box = BoxPos(min_x=80, max_x=656, min_y=40, max_y=80)
 
     def clue_adjust_next_box_pos(self):
         self.clue_min_y += self.clue_y_offset
         self.clue_max_y += self.clue_y_offset
 
-    def crop_next_box_img(self, img):
-        return img[
-            self.clue_min_y : self.clue_max_y,
-            self.clue_min_x : self.clue_max_x,
-        ]
-
     def crop_img_boxes(self, img: cv2.typing.MatLike) -> list[cv2.typing.MatLike]:
         imgs = list()
         for _ in range(self.clue_total):
-            cropped = self.crop_next_box_img(img)
+            cropped = self.clue_box.crop(img)
             imgs.append(cropped)
             self.clue_adjust_next_box_pos()
         return imgs
@@ -38,7 +29,6 @@ class GameKorakPoKorak:
         total_rounds = 2
         self.current_round = 1
         self.rounds = [Round() for _ in range(total_rounds)]
-
         self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
 
         self.score = Score(
@@ -50,9 +40,9 @@ class GameKorakPoKorak:
         if not self.image_contains_game_board(img):
             raise ValueError("img does not containt the board")
 
-        self.clue_box = ClueBox()
         # self.started_at_msec = started_at_msec
         # self.answered_at_msec = ended_at_msec
+        self.clue_box = ClueBox()
         self.ended_at_msec: float
         self.blue_score: int = 0
         self.red_score: int = 0
