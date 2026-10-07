@@ -5,8 +5,8 @@ from score import Score, TextReader
 class GameSlagalica:
     def __init__(self, frame: cv2.typing.MatLike, image_reader: TextReader):
         self.score = self.score = Score(
-            blue_box_pos=BoxPos(min_x=280, max_x=380, min_y=220, max_y=258),
-            red_box_pos=BoxPos(min_x=474, max_x=572, min_y=220, max_y=258),
+            blue_box_pos=BoxPos(min_x=280, max_x=380, min_y=220, max_y=260),
+            red_box_pos=BoxPos(min_x=474, max_x=572, min_y=220, max_y=260),
             image_reader=image_reader
         )
         self.current_round = 0

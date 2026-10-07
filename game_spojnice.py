@@ -6,7 +6,7 @@ class GameSpojnice:
     def __init__(self, frame: cv2.typing.MatLike, image_reader: TextReader):
         self.score = self.score = Score(
             blue_box_pos=BoxPos(min_x=100, max_x=180, min_y=40, max_y=75),
-            red_box_pos=BoxPos(min_x=672, max_x=752, min_y=40, max_y=72),
+            red_box_pos=BoxPos(min_x=672, max_x=752, min_y=40, max_y=75),
             image_reader=image_reader
         )
         self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
