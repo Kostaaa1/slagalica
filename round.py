@@ -1,4 +1,4 @@
-class Round:
+class Game:
     def __init__(self):
         self.started_at_msec: int | None = None
         self.ended_at_msec: int | None = None

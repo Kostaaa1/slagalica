@@ -1,8 +1,6 @@
 import cv2, numpy as np
 from slagalica import BoxPos, TextReader
-from round import Round
 from score import Score
-
 
 class ClueBox:
     def __init__(self):
@@ -25,10 +23,10 @@ class ClueBox:
 
 class GameKorakPoKorak:
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
-    def __init__(self, img: cv2.typing.MatLike, reader: TextReader):
+    def __init__(self, reader: TextReader):
         total_rounds = 2
         self.current_round = 1
-        self.rounds = [Round() for _ in range(total_rounds)]
+        # self.rounds = [Round() for _ in range(total_rounds)]
         self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
 
         self.score = Score(
@@ -36,9 +34,6 @@ class GameKorakPoKorak:
             red_box_pos=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436),
             image_reader=reader,
         )
-
-        if not self.image_contains_game_board(img):
-            raise ValueError("img does not containt the board")
 
         # self.started_at_msec = started_at_msec
         # self.answered_at_msec = ended_at_msec
@@ -49,6 +44,12 @@ class GameKorakPoKorak:
         self.is_board_detected = False
         self.player_1_pts = None
         self.player_2_pts = None
+
+    def is_board_present(self, img: cv2.typing.MatLike) -> bool:
+        if not self.score.check_presence(img):
+            return False
+
+        return True
 
     def image_contains_game_board(self, img: cv2.typing.MatLike) -> bool:
         if not self.score.check_presence(img):

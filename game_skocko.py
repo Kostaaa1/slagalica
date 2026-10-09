@@ -11,11 +11,9 @@ class GameSkocko:
         )
         self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
 
-        if not self.frame_contains_board(frame):
-            raise ValueError("Frame does not containt the board")
-
-    def frame_contains_board(self, img: cv2.typing.MatLike) -> bool:
+    def is_board_present(self, img: cv2.typing.MatLike) -> bool:
         if not self.score.check_presence(img):
             return False
 
         return True
+

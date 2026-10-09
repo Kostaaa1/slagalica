@@ -1,4 +1,4 @@
-import cv2, os, argparse
+import cv2, os, argparse, numpy as np
 from pathlib import Path
 from game_korak_po_korak import GameKorakPoKorak
 from game_slagalica import GameSlagalica
@@ -28,35 +28,35 @@ def handle_mouse_event(event, x, y, flags, param):
 
 DATA = {
         "Slagalica 4.10.2026. ｜ 203. ciklus [5Cl9KorEM2Y].mp4": {
-            "slagalica": (1 * 60 + 53) * 1000,
-            # "moj_broj": (5 * 60 + 1) * 1000,
-            "moj_broj": (6 * 60 + 28) * 1000, # with answers
-            "korak_po_korak": (8 * 60 + 24) * 1000,
-            "skocko": (11 * 60 + 33) * 1000,
-            "spojnice": (13 * 60 + 41) * 1000,
-            "ko_zna_zna": (16 * 60 + 11) * 1000,
-            "asocijacije": (18 * 60 + 17) * 1000,
+            # "slagalica": (1 * 60 + 53) * 1000,
+            "moj_broj": (5 * 60 + 1) * 1000,
+            # "moj_broj": (4 * 60 + 46) * 1000, # with answers
+            # "moj_broj": (6 * 60 + 28) * 1000, # with answers
+            # "korak_po_korak": (8 * 60 + 24) * 1000,
+            # "skocko": (11 * 60 + 33) * 1000,
+            # "spojnice": (13 * 60 + 41) * 1000,
+            # "ko_zna_zna": (16 * 60 + 11) * 1000,
+            # "asocijacije": (18 * 60 + 17) * 1000,
         },
-        "Slagalica 3.10.2026. ｜ 203. ciklus [gMMR7Ei2R0k].mp4": {
-            "slagalica": (2 * 60 + 20) * 1000,
-            "moj_broj": (5 * 60 + 30) * 1000,
-            "korak_po_korak": (8 * 60 + 55) * 1000,
-            "skocko": (11 * 60 + 55) * 1000,
-            "spojnice": (13 * 60 + 55) * 1000,
-            "ko_zna_zna": (17 * 60 + 15) * 1000,
-            "asocijacije": (19 * 60 + 55) * 1000,
-        },
-        "Slagalica 2.10.2026. ｜ 202. ciklus FINALE [iCd6gfEQv18].mp4": {
-            "slagalica": (2 * 60 + 20) * 1000,
-            "moj_broj": (5 * 60 + 45) * 1000,
-            "korak_po_korak": (8 * 60 + 25) * 1000,
-            "skocko": (12 * 60 + 25) * 1000,
-            "spojnice": (13 * 60 + 35) * 1000,
-            "ko_zna_zna": (16 * 60 + 25) * 1000,
-            "asocijacije": (19 * 60 + 5) * 1000,
-        },
+        # "Slagalica 3.10.2026. ｜ 203. ciklus [gMMR7Ei2R0k].mp4": {
+            # "slagalica": (2 * 60 + 20) * 1000,
+            # "moj_broj": (5 * 60 + 30) * 1000,
+            # "korak_po_korak": (8 * 60 + 55) * 1000,
+            # "skocko": (11 * 60 + 55) * 1000,
+            # "spojnice": (13 * 60 + 55) * 1000,
+            # "ko_zna_zna": (17 * 60 + 15) * 1000,
+            # "asocijacije": (19 * 60 + 55) * 1000,
+        # },
+        # "Slagalica 2.10.2026. ｜ 202. ciklus FINALE [iCd6gfEQv18].mp4": {
+            # "slagalica": (2 * 60 + 20) * 1000,
+            # "moj_broj": (5 * 60 + 45) * 1000,
+            # "korak_po_korak": (8 * 60 + 25) * 1000,
+            # "skocko": (12 * 60 + 25) * 1000,
+            # "spojnice": (13 * 60 + 35) * 1000,
+            # "ko_zna_zna": (16 * 60 + 25) * 1000,
+            # "asocijacije": (19 * 60 + 5) * 1000,
+        # },
     }
-
 
 GAME_CLASSES = {
     "slagalica": ("Slagalica", GameSlagalica),
@@ -73,14 +73,17 @@ def main():
     parser.add_argument("filename",type=str,nargs="?",help="some issue",)
     args = parser.parse_args()
     BASE_DIR = Path(__file__).resolve().parent
-    static_dir = BASE_DIR / "static"
-    videos_dir = BASE_DIR / "static" / "videos"
+    STATIC_DIR = BASE_DIR / "static"
+    VIDEOS_DIR = BASE_DIR / "static" / "videos"
+    TABLE_FRAMES = BASE_DIR / "static" / "table_frames"
 
-    for f in videos_dir.iterdir():
+    image_reader = PytesseractReader()
+
+    for f in VIDEOS_DIR.iterdir():
         if not f.is_file():
             continue
 
-        filepath = videos_dir / f.name
+        filepath = VIDEOS_DIR / f.name
         if args.filename and filepath != BASE_DIR / args.filename:
             continue
 
@@ -90,9 +93,6 @@ def main():
 
         print(f"\n===== {filepath.name} =====")
         print(f"\n{timestamps}\n")
-
-        frames_dir = static_dir / "frames" / filepath.stem
-        frames_dir.mkdir(parents=True, exist_ok=True)
 
         cap = cv2.VideoCapture(filepath)
         if not cap.isOpened():
@@ -107,19 +107,28 @@ def main():
             f"Frame data: Width={width} Height={height} Fps={fps} Frames Per Second={frames_per_second}"
         )
 
-        image_reader = PytesseractReader()
-        image_reader.set_write_dir_path(frames_dir)
-
         for key, (game_name, game_class) in GAME_CLASSES.items():
             if key not in timestamps:
                 continue
 
             print(f"\nGame: {game_name}")
             game_first_frame = timestamps[key]
+            print("Starting frame:", game_first_frame)
             cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
-            ok, image = cap.read()
-            assert ok, "frame must be read"
-            game = game_class(image, image_reader)
+
+            game = game_class(image_reader)
+
+            i = 0
+            while cap.grab():
+                if i % frames_per_second == 0:
+                    ok, frame = cap.retrieve()
+                    assert ok, "frame must be read"
+                    game.is_board_present(frame)
+                    cv2.imshow("test", frame)
+                    code = cv2.waitKey(0)
+                    if code & 0xFF == 27:
+                        break;
+                i+=1
 
         cap.release()
 
