@@ -1,4 +1,4 @@
-import cv2, os, argparse, numpy as np
+import cv2, os, argparse, numpy as np, sys
 from pathlib import Path
 from game_korak_po_korak import GameKorakPoKorak
 from game_slagalica import GameSlagalica
@@ -24,15 +24,20 @@ CURRENT_GAME = GAMES[0]
 def handle_mouse_event(event, x, y, flags, param):
     if event == cv2.EVENT_LBUTTONDOWN:
         print(f"Left click event captured: X={x} Y={y}")
-        cv2.circle(param, (x, y), 20, (255, 0, 0), -1)
+        bgr = param[y:y+1, x:x+1]
+        print(bgr)
+        hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)[0, 0]
+        print(hsv)
+        print(f"Pixel HSV values: Hue={hsv[0]} Saturation={hsv[1]} Value={hsv[2]}")
+        # cv2.circle(param, (x, y), 20, (255, 0, 0), -1)
 
 DATA = {
         "Slagalica 4.10.2026. ｜ 203. ciklus [5Cl9KorEM2Y].mp4": {
             # "slagalica": (1 * 60 + 53) * 1000,
-            "moj_broj": (5 * 60 + 1) * 1000,
+            # "moj_broj": (5 * 60 + 1) * 1000,
             # "moj_broj": (4 * 60 + 46) * 1000, # with answers
             # "moj_broj": (6 * 60 + 28) * 1000, # with answers
-            # "korak_po_korak": (8 * 60 + 24) * 1000,
+            "korak_po_korak": (8 * 60 + 24) * 1000,
             # "skocko": (11 * 60 + 33) * 1000,
             # "spojnice": (13 * 60 + 41) * 1000,
             # "ko_zna_zna": (16 * 60 + 11) * 1000,
@@ -74,8 +79,8 @@ def main():
     args = parser.parse_args()
     BASE_DIR = Path(__file__).resolve().parent
     STATIC_DIR = BASE_DIR / "static"
-    VIDEOS_DIR = BASE_DIR / "static" / "videos"
-    TABLE_FRAMES = BASE_DIR / "static" / "table_frames"
+    VIDEOS_DIR = STATIC_DIR / "videos"
+    TABLE_FRAMES = STATIC_DIR / "table_frames"
 
     image_reader = PytesseractReader()
 
@@ -111,8 +116,10 @@ def main():
             if key not in timestamps:
                 continue
 
+
             print(f"\nGame: {game_name}")
             game_first_frame = timestamps[key]
+
             print("Starting frame:", game_first_frame)
             cap.set(cv2.CAP_PROP_POS_MSEC, game_first_frame)
 
@@ -123,8 +130,10 @@ def main():
                 if i % frames_per_second == 0:
                     ok, frame = cap.retrieve()
                     assert ok, "frame must be read"
+                    winname = "main frame"
+                    cv2.imshow(winname, frame)
+                    cv2.setMouseCallback(winname, handle_mouse_event, frame)
                     game.is_board_present(frame)
-                    cv2.imshow("test", frame)
                     code = cv2.waitKey(0)
                     if code & 0xFF == 27:
                         break;

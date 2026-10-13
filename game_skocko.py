@@ -3,7 +3,7 @@ from slagalica import BoxPos
 from score import Score, TextReader
 
 class GameSkocko:
-    def __init__(self, frame: cv2.typing.MatLike, image_reader: TextReader):
+    def __init__(self, image_reader: TextReader):
         self.score = self.score = Score(
             blue_box_pos=BoxPos(min_x=670, max_x=768, min_y=230, max_y=270),
             red_box_pos=BoxPos(min_x=670, max_x=768, min_y=284, max_y=324),
@@ -16,4 +16,3 @@ class GameSkocko:
             return False
 
         return True
-

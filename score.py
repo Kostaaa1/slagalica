@@ -1,10 +1,12 @@
 from dataclasses import dataclass
-import cv2, numpy as np
+import cv2, numpy as np, sys
 from slagalica import BoxPos, TextReader
 
-BLUE = [(90, 110)]
-RED = [(0, 10), (170, 179)]  # red wraps around, so two ranges
-YELLOW = [(20, 35)]
+BLUE_MASK_HSV_TRSH = [np.array([90, 120, 120]), np.array([110, 255, 255])]
+RED_MASK_LOW_HSV_TRSH = [np.array([0, 120, 120]), np.array([10, 255, 255])]
+RED_MASK_HIGH_HSV_TRSH = [np.array([170, 120, 120]), np.array([179, 255, 255])]
+BLUE_SHARE_THRESHOLD = 0.35
+RED_SHARE_THRESHOLD = 0.35
 
 @dataclass
 class Score:
@@ -14,38 +16,37 @@ class Score:
     blue_player_name: str = ""
     red_player_name: str = ""
 
-    # # TODO
-    def color_share(self, frame: cv2.typing.MatLike, hue_ranges, min_s=120, min_v=120):
+    def blue_box_pixel_share(self, frame: cv2.typing.MatLike) -> float:
+        hsv = cv2.cvtColor(self.blue_box_pos.crop(frame), cv2.COLOR_BGR2HSV)
+        print("Blue median:", np.median(hsv))
+        filtered = cv2.inRange(hsv, BLUE_MASK_HSV_TRSH[0], BLUE_MASK_HSV_TRSH[1])
+        return cv2.countNonZero(filtered) / filtered.size 
+
+    def red_box_pixel_share(self, frame: cv2.typing.MatLike) -> float:
+        frame = self.red_box_pos.crop(frame)
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-        h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
-        in_hue = np.zeros(h.shape, dtype=bool)
-        for lo, hi in hue_ranges:
-            in_hue |= (h >= lo) & (h <= hi)
-        return np.mean(in_hue & (s >= min_s) & (v >= min_v))
+        low_mask = cv2.inRange(hsv, RED_MASK_LOW_HSV_TRSH[0], RED_MASK_LOW_HSV_TRSH[1])
+        high_mask = cv2.inRange(hsv, RED_MASK_HIGH_HSV_TRSH[0], RED_MASK_HIGH_HSV_TRSH[1])
+        mask = cv2.bitwise_or(low_mask, high_mask) 
+        return cv2.countNonZero(mask) / mask.size
 
-    def check_presence(self, img: cv2.typing.MatLike):
-        blue_score_img = self.blue_box_pos.crop(img)
-        red_score_img = self.red_box_pos.crop(img)
-        cv2.imshow("red", red_score_img)
-        cv2.waitKey(0)
+    def check_presence(self, frame: cv2.typing.MatLike):
+        blue_share = self.blue_box_pixel_share(frame)
+        blue_present = blue_share > BLUE_SHARE_THRESHOLD
+        print("BLUE PRESENT:", blue_present, blue_share)
 
-        blue_share = self.color_share(blue_score_img, BLUE)
-        red_share = self.color_share(red_score_img, RED)
+        red_share = self.red_box_pixel_share(frame)
+        red_present = red_share > RED_SHARE_THRESHOLD
+        print("RED PRESENT:", red_present, red_share)
 
-        blue_present = blue_share > 0.4
-        print("BLUE PRESENT:", blue_present, "share", blue_share)
-        red_present = red_share > 0.3
-        print("RED PRESENT:", red_present, "share", red_share)
+        return blue_present and red_present 
 
-        return blue_present and red_present
-
-    def read_scores(self, blue_score: cv2.typing.MatLike, red_score: cv2.typing.MatLike):
+    def read(self, blue_score: cv2.typing.MatLike, red_score: cv2.typing.MatLike):
         blue = self.image_reader.read_decimal(blue_score)
         red = self.image_reader.read_decimal(red_score)
         return blue, red
 
 # 1st round
-
 # BOARD NOT PRESENT
 # BLUE HSV
 # H min=119 max=121 median=120.0 mean=119.98293172690764

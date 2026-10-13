@@ -1,8 +1,7 @@
-*.mp4
-*.jpg
-*.png
 *.webm
 __pycache__/
 *.pyc
 .vscode
 .venv
+static/videos
+static/frames

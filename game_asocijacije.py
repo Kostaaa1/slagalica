@@ -15,8 +15,8 @@ class GameAsocijacije:
         self.col4_answer_box = BoxPos(min_x=435, max_x=610, min_y=266, max_y=290)
         self.answer_box = BoxPos(min_x=281, max_x=574, min_y=230, max_y=255)
 
-    def is_board_present(self, img: cv2.typing.MatLike) -> bool:
-        if not self.score.check_presence(img):
+    def is_board_present(self, frame: cv2.typing.MatLike) -> bool:
+        if not self.score.check_presence(frame):
             return False
 
         return True
