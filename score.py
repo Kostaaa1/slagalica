@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import cv2, numpy as np
-from slagalica import BoxPos, ImageReader
+from entity import BoxPos, ImageReader
 
 BLUE_MASK_HSV_THRESH = [np.array([90, 120, 120]), np.array([110, 255, 255])]
 RED_MASK_LOW_HSV_THRESH = [np.array([0, 120, 120]), np.array([10, 255, 255])]

@@ -1,6 +1,6 @@
 import cv2
-from slagalica import BoxPos
-from score import Score, ImageReader
+from entity import BoxPos, ImageReader
+from score import Score
 from cv2.typing import MatLike
 
 class GameSpojnice():

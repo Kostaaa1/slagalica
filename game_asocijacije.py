@@ -1,6 +1,6 @@
-import re, cv2, numpy as np
-from slagalica import BoxPos
-from score import Score, ImageReader
+import numpy as np
+from entity import BoxPos, ImageReader
+from score import Score
 from cv2.typing import MatLike
 
 class GameAsocijacije():

@@ -1,5 +1,5 @@
 import cv2, numpy as np
-from slagalica import BoxPos, ImageReader 
+from entity import BoxPos, ImageReader
 from score import Score
 from cv2.typing import MatLike
 
