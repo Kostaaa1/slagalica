@@ -1,12 +1,13 @@
 import re, cv2, numpy as np
 from slagalica import BoxPos
-from score import Score, TextReader
+from score import Score, ImageReader
+from cv2.typing import MatLike
 
-class GameSlagalica:
-    def __init__(self, image_reader: TextReader):
+class GameSlagalica():
+    def __init__(self, image_reader: ImageReader):
         self.score = self.score = Score(
-            blue_box_pos=BoxPos(min_x=280, max_x=380, min_y=220, max_y=260),
-            red_box_pos=BoxPos(min_x=474, max_x=572, min_y=220, max_y=260),
+            blue_score_box=BoxPos(min_x=280, max_x=380, min_y=220, max_y=260),
+            red_score_box=BoxPos(min_x=474, max_x=572, min_y=220, max_y=260),
             image_reader=image_reader
         )
         self.current_round = 0
@@ -16,7 +17,7 @@ class GameSlagalica:
         self.player_answer_box = BoxPos(min_x=64, max_x=790, min_y=340, max_y=374)
         self.host_answer_box = BoxPos(min_x=64, max_x=790, min_y=390, max_y=424)
            
-    def is_board_present(self, img: cv2.typing.MatLike) -> bool:
+    def is_board_present(self, img: MatLike) -> bool:
         if not self.score.check_presence(img):
             return False
 

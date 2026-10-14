@@ -1,12 +1,13 @@
 import cv2, numpy as np
-from slagalica import BoxPos, TextReader
+from slagalica import BoxPos, ImageReader 
 from score import Score
+from cv2.typing import MatLike
 
 class ClueBox:
-    def __init__(self, reader: TextReader):
+    def __init__(self, reader: ImageReader):
         self.clue_y_offset = 49
         self.total_clues = 7
-        self.clue_box = BoxPos(min_x=80, max_x=656, min_y=40, max_y=80)
+        self.clue_box = BoxPos(min_x=80, max_x=656, min_y=42, max_y=80)
         self.clues: list[str] = list()
         self.image_reader = reader
 
@@ -14,84 +15,65 @@ class ClueBox:
         self.clue_box.min_y += self.clue_y_offset
         self.clue_box.max_y += self.clue_y_offset
 
-    def read_clues(self, img: cv2.typing.MatLike) -> list[str]:
-        for id in range(self.total_clues):
+    def read_clues(self, img: MatLike) -> list[str]:
+        for id in range(self.total_clues - len(self.clues)):
+            print("USLO")
             cropped = self.clue_box.crop(img)
+
             hsv = cv2.cvtColor(cropped, cv2.COLOR_BGR2HSV)
-            for i in range(3):
-                v = hsv[:, :, i]
-                print(v.mean(), np.median(v), v.max(), v.min())
+            mask = cv2.inRange(hsv, np.array([0, 0, 180]), np.array([179, 80, 255]))
+            share = cv2.countNonZero(mask) / mask.size
 
+            if share == 0.0:
+                break
+
+            clue = self.image_reader.read_line(cropped)
+            assert clue, "clue must not be empty string"
+
+            self.clues.append(clue)
             self.adjust_next_clue_box_pos()
-            text = self.image_reader.read_line(cropped)
-            print("READ TEXT:", text)
-            print("\n")
-            
-            cv2.imshow("frame", cropped)
-            cv2.waitKey(0)
-
-        self.clue_box.min_y = 40
-        self.clue_box.max_y = 80
 
         return self.clues
 
-
-ANSWER_BOX_VALUE_TRSH = 180
-
-class GameKorakPoKorak:
+class GameKorakPoKorak():
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
-    def __init__(self, image_reader: TextReader):
-        # total_rounds = 2
-        # self.current_round = 0
-        # self.rounds = [Round() for _ in range(total_rounds)]
-
+    def __init__(self, image_reader: ImageReader):
         self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
-        self.score = Score(
-            blue_box_pos=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436),
-            red_box_pos=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436),
+        self.score_box = Score(
+            blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436),
+            red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436),
             image_reader=image_reader,
         )
-
-        # self.started_at_msec = started_at_msec
-        # self.answered_at_msec = ended_at_msec
-        self.image_reader = image_reader
         self.clue_box = ClueBox(image_reader)
-        self.ended_at_msec: float
-        self.blue_score: int = 0
-        self.red_score: int = 0
-        self.is_board_detected = False
-        self.player_1_pts = None
-        self.player_2_pts = None
+        self.image_reader = image_reader
 
-    def read_answer(self, frame: cv2.typing.MatLike) -> str:
-        answer = self.image_reader.read_line(self.answer_box.crop(frame))
-        return answer
+        self.blue_score = 0
+        self.red_score = 0
+        self.answer = ""
+        self.clues = []
 
-    def is_board_present(self, img: cv2.typing.MatLike) -> bool:
-        if not self.score.check_presence(img):
-            print("NOT PRESENT?????????")
+    def read_answer(self, frame: MatLike):
+        if not self.answer:
+            self.answer = self.image_reader.read_line(self.answer_box.crop(frame))
+
+    def is_board_present(self, img: MatLike) -> bool:
+        if not self.score_box.check_presence(img):
             return False
 
-        print("GAME SOLVED, reading board" )
-        # answer = self.read_answer(img)
-        # print(answer)
-        clues = self.clue_box.read_clues(img)
-        print(clues)
+        if self.is_solved(img):
+            clues = self.clue_box.read_clues(img)
+            if len(clues) != 7:
+                return False
 
-
-        # if self.is_solved(img):
-        #     print("GAME SOLVED, reading board" )
-        #     answer = self.read_answer(img)
-        #     print(answer)
-        #     clues = self.clue_box.read_clues(img)
-        #     print(clues)
+            answer = self.read_answer(img)
+            blue, red = self.score_box.read(img)
+            print(f"Final data: answer={answer} Blue score={blue} Red score={red} Clues={clues}",)
 
         return True
 
-    def is_solved(self, frame: cv2.typing.MatLike) -> bool:
+    # checks the HSV value of background color change of answer box. if answer is present the value exceeds the thresh
+    def is_solved(self, frame: MatLike) -> bool:
+        ANSWER_BOX_VALUE_THRESH = 180
         cropped = self.answer_box.crop(frame)
         hsv = cv2.cvtColor(cropped, cv2.COLOR_RGB2HSV)
-        return np.mean(hsv[:, :, 2]) > ANSWER_BOX_VALUE_TRSH
-
-    def is_ended(self, frame: cv2.typing.MatLike) -> bool:
-        return True
+        return np.mean(hsv[:, :, 2]) > ANSWER_BOX_VALUE_THRESH
