@@ -1,12 +1,13 @@
-import cv2, numpy as np
-from entity import BoxPos, ImageReader
-from score import Score
+import cv2 as cv, numpy as np
+from ..geometry import BoxPos
+from ..ocr.reader import ImageReader
+from .score import Score
 from cv2.typing import MatLike
 
 class GameMojBroj():
     def __init__(self, image_reader: ImageReader):
+        self.name = "Moj broj"
         self.image_reader = image_reader
-
         self.player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
         self.host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
         self.target_boxes = {
@@ -30,10 +31,7 @@ class GameMojBroj():
         self.last_computed_mean = 0
         self.current_round = 0
 
-    # def round_started(self, frame: MatLike) -> bool:
-    #     return False
-
-    def is_board_present(self, img: MatLike) -> bool:
+    def detect_board(self, img: MatLike) -> bool:
         if not self.score.check_presence(img):
             return False
 
@@ -41,7 +39,7 @@ class GameMojBroj():
 
     def round_end(self, frame: MatLike) -> bool:
         cropped = self.host_answer_box.crop(frame)
-        hsvblue = cv2.cvtColor(cropped, cv2.COLOR_BGR2HSV)
+        hsvblue = cv.cvtColor(cropped, cv.COLOR_BGR2HSV)
         hue = hsvblue[:, :, 0]
         mean = round(np.mean(hue))
         print("MEAN VALUE:", mean)
@@ -60,18 +58,18 @@ class GameMojBroj():
         for key, box in self.target_boxes.items():
             cropped = box.crop(frame)
             cropped = self.image_reader.normalize(cropped)
-        #     # read = self.image_reader.read_decimal(cropped)
-        #     # print(read)
-            cv2.imshow(key, cropped)
-            cv2.waitKey(0)
+            # read = self.image_reader.read_decimal(cropped)
+            # print(read)
+            # cv.imshow(key, cropped)
+            # cv.waitKey(0)
 
         for key, box in self.game_value_boxes.items():
             cropped = box.crop(frame)
             cropped = self.image_reader.normalize(cropped)
             # read = self.image_reader.read_decimal(cropped)
             # print(read)
-            cv2.imshow(key, cropped)
-            cv2.waitKey(0)
+            # cv.imshow(key, cropped)
+            # cv.waitKey(0)
 
         return
 

@@ -1,7 +1,7 @@
-import cv2, argparse, numpy as np, sys
+import argparse, numpy as np
 from pathlib import Path
-from pytesseract_reader import PytesseractReader
-from episode import Episode
+from .games.episode import Episode
+from .ocr.tesseract import PytesseractReader
 
 # DATA = {
 #         "Slagalica 4.10.2026. ｜ 203. ciklus [5Cl9KorEM2Y].mp4": {
@@ -40,35 +40,30 @@ from episode import Episode
 #         },
 #     }
 
-def handle_mouse_event(event, x, y, flags, param):
-    if event == cv2.EVENT_LBUTTONDOWN:
-        bgr = param[y:y+1, x:x+1]
-        hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)[0, 0]
-        print(f"Left click event captured: X={x} Y={y} Hue={hsv[0]} Saturation={hsv[1]} Value={hsv[2]}")
-
 def main():
     parser = argparse.ArgumentParser(description=".")
-    parser.add_argument("filename",type=str,nargs="?",help="some issue",)
+    parser.add_argument("filename",type=str,nargs="?",help="video filename to process",)
+    parser.add_argument("v",type=str,nargs="?",help="some issue",)
     args = parser.parse_args()
-    BASE_DIR = Path(__file__).resolve().parent
+    BASE_DIR = Path(__file__).resolve().parent.parent
     STATIC_DIR = BASE_DIR / "static"
     VIDEOS_DIR = STATIC_DIR / "videos"
-    TABLE_FRAMES = STATIC_DIR / "table_frames"
+    ASSETS_DIR = BASE_DIR / "assets"
 
-    image_reader = PytesseractReader()
+    image_reader = PytesseractReader(debug_mode=True)
 
     for f in VIDEOS_DIR.iterdir():
         if not f.is_file():
             continue
 
         filepath = VIDEOS_DIR / f.name
-
         if args.filename and filepath != BASE_DIR / args.filename:
             continue
 
         episode = Episode(
-            video_filepath=VIDEOS_DIR / "Slagalica 4.10.2026. ｜ 203. ciklus [5Cl9KorEM2Y].mp4",
+            video_filepath=filepath,
             image_reader=image_reader,
+            debug=True,
         )
         episode.process()
 

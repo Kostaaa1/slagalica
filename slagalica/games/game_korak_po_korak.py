@@ -1,6 +1,7 @@
-import cv2, numpy as np
-from entity import BoxPos, ImageReader
-from score import Score
+import cv2 as cv, numpy as np
+from ..geometry import BoxPos 
+from ..ocr.reader import ImageReader
+from .score import Score
 from cv2.typing import MatLike
 
 class ClueBox:
@@ -17,12 +18,11 @@ class ClueBox:
 
     def read_clues(self, img: MatLike) -> list[str]:
         for id in range(self.total_clues - len(self.clues)):
-            print("USLO")
             cropped = self.clue_box.crop(img)
 
-            hsv = cv2.cvtColor(cropped, cv2.COLOR_BGR2HSV)
-            mask = cv2.inRange(hsv, np.array([0, 0, 180]), np.array([179, 80, 255]))
-            share = cv2.countNonZero(mask) / mask.size
+            hsv = cv.cvtColor(cropped, cv.COLOR_BGR2HSV)
+            mask = cv.inRange(hsv, np.array([0, 0, 180]), np.array([179, 80, 255]))
+            share = cv.countNonZero(mask) / mask.size
 
             if share == 0.0:
                 break
@@ -38,6 +38,7 @@ class ClueBox:
 class GameKorakPoKorak():
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
     def __init__(self, image_reader: ImageReader):
+        self.name = "Korak po korak"
         self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
         self.score_box = Score(
             blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436),
@@ -56,7 +57,7 @@ class GameKorakPoKorak():
         if not self.answer:
             self.answer = self.image_reader.read_line(self.answer_box.crop(frame))
 
-    def is_board_present(self, img: MatLike) -> bool:
+    def detect_board(self, img: MatLike) -> bool:
         if not self.score_box.check_presence(img):
             return False
 
@@ -75,5 +76,5 @@ class GameKorakPoKorak():
     def is_solved(self, frame: MatLike) -> bool:
         ANSWER_BOX_VALUE_THRESH = 180
         cropped = self.answer_box.crop(frame)
-        hsv = cv2.cvtColor(cropped, cv2.COLOR_RGB2HSV)
+        hsv = cv.cvtColor(cropped, cv.COLOR_RGB2HSV)
         return np.mean(hsv[:, :, 2]) > ANSWER_BOX_VALUE_THRESH

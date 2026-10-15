@@ -1,7 +1,8 @@
-import re, cv2, numpy as np
-from entity import BoxPos, ImageReader
-from score import Score
+import re, cv2 as cv, numpy as np
 from cv2.typing import MatLike
+from ..geometry import BoxPos
+from ..ocr.reader import ImageReader
+from .score import Score
 
 class GameSlagalica():
     def __init__(self, image_reader: ImageReader):
@@ -17,7 +18,7 @@ class GameSlagalica():
         self.player_answer_box = BoxPos(min_x=64, max_x=790, min_y=340, max_y=374)
         self.host_answer_box = BoxPos(min_x=64, max_x=790, min_y=390, max_y=424)
            
-    def is_board_present(self, img: MatLike) -> bool:
+    def detect_board(self, img: MatLike) -> bool:
         if not self.score.check_presence(img):
             return False
 
