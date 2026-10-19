@@ -8,18 +8,16 @@ from .base import BaseGame
 
 @dataclass(kw_only=True)
 class GameKoZnaZna(BaseGame):
-    image_reader: ImageReader
+    imreader: ImageReader
     score: Score = field(init=False)
     answer_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
-
-    def __post_init__(self):
-        self.score = Score(
-            blue_score_box=BoxPos(min_x=280, max_x=380, min_y=220, max_y=262),
-            red_score_box=BoxPos(min_x=474, max_x=572, min_y=220, max_y=262),
-            image_reader=self.image_reader
-        )
+    blue_score_box=BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
+    red_score_box=BoxPos(min_x=474, max_x=572, min_y=220, max_y=262)
         
     def detect_board(self, img: MatLike) -> bool:
         if not self.score.check_presence(img):
             return False
         return True
+
+    def score_boxes(self):
+        return self.blue_score_box, self.red_score_box

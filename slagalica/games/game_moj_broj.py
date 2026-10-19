@@ -8,7 +8,7 @@ from .base import BaseGame
 
 @dataclass(kw_only=True)
 class GameMojBroj(BaseGame):
-    image_reader: ImageReader
+    imreader: ImageReader
     name = "Moj broj"
     player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
     host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
@@ -25,22 +25,16 @@ class GameMojBroj(BaseGame):
         "digit_5": BoxPos(min_x=424, max_x=510, min_y=322, max_y=352),
         "digit_6": BoxPos(min_x=624, max_x=750, min_y=322, max_y=352),
     }
-    score: Score = field(init=False) 
     last_computed_mean = 0
     current_round = 0
-
-    def __post_init__(self):
-        self.score = Score(
-            blue_score_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264),
-            red_score_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264),
-            image_reader=self.image_reader
-        )
+    blue_score_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
+    red_score_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
 
     def detect_board(self, img: MatLike) -> bool:
-        if not self.score.check_presence(img):
-            return False
-
         return True
+
+    def score_boxes(self):
+        return self.blue_score_box, self.red_score_box
 
     def round_end(self, frame: MatLike) -> bool:
         cropped = self.host_answer_box.crop(frame)
@@ -62,32 +56,26 @@ class GameMojBroj(BaseGame):
     def read_game_data(self, frame: MatLike):
         for key, box in self.target_boxes.items():
             cropped = box.crop(frame)
-            cropped = self.image_reader.normalize(cropped)
-            # read = self.image_reader.read_decimal(cropped)
+            cropped = self.imreader.normalize(cropped)
+            # read = self.imreader.read_decimal(cropped)
             # print(read)
             # cv.imshow(key, cropped)
             # cv.waitKey(0)
 
         for key, box in self.game_value_boxes.items():
             cropped = box.crop(frame)
-            cropped = self.image_reader.normalize(cropped)
-            # read = self.image_reader.read_decimal(cropped)
+            cropped = self.imreader.normalize(cropped)
+            # read = self.imreader.read_decimal(cropped)
             # print(read)
             # cv.imshow(key, cropped)
             # cv.waitKey(0)
 
         return
 
-    def frame_contains_board(self, frame: MatLike) -> bool:
-        if not self.score.check_presence(frame):
-            return False
-
-        return True
-
     def read_host_answer(self, frame: MatLike):
         cropped = self.host_answer_box.crop(frame)
-        return self.image_reader.read_block(cropped)
+        return self.imreader.read_block(cropped)
 
     def read_player_answer(self, frame: MatLike) -> str:
         cropped = self.player_answer_box.crop(frame)
-        return self.image_reader.read_block(cropped)
+        return self.imreader.read_block(cropped)

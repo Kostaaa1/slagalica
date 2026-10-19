@@ -12,7 +12,7 @@ class ClueBox:
         self.total_clues = 7
         self.clue_box = BoxPos(min_x=80, max_x=656, min_y=42, max_y=80)
         self.clues: list[str] = list()
-        self.image_reader = reader
+        self.imreader = reader
 
     def adjust_next_clue_box_pos(self):
         self.clue_box.min_y += self.clue_y_offset
@@ -29,7 +29,7 @@ class ClueBox:
             if share == 0.0:
                 break
 
-            clue = self.image_reader.read_line(cropped)
+            clue = self.imreader.read_line(cropped)
             assert clue, "clue must not be empty string"
 
             self.clues.append(clue)
@@ -39,43 +39,40 @@ class ClueBox:
 
 @dataclass(kw_only=True)
 class GameKorakPoKorak(BaseGame):
-    image_reader: ImageReader
+    imreader: ImageReader
     name = "Korak po korak"
-    score_box: Score = field(init=False)
     clue_box: ClueBox = field(init=False)
     answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
     blue_score = 0
     red_score = 0
     answer = ""
     clues = []
+    blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436)
+    red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436)
 
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
     def __post_init__(self):
-        self.score_box = Score(
-            blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436),
-            red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436),
-            image_reader=self.image_reader,
-        )
-        self.clue_box = ClueBox(self.image_reader)
-
-    def read_answer(self, frame: MatLike):
-        if not self.answer:
-            self.answer = self.image_reader.read_line(self.answer_box.crop(frame))
+        self.clue_box = ClueBox(self.imreader)
 
     def detect_board(self, img: MatLike) -> bool:
-        if not self.score_box.check_presence(img):
-            return False
-
         if self.is_solved(img):
             clues = self.clue_box.read_clues(img)
             if len(clues) != 7:
                 return False
 
             answer = self.read_answer(img)
-            blue, red = self.score_box.read(img)
-            print(f"Final data: answer={answer} Blue score={blue} Red score={red} Clues={clues}",)
+            print("Korak po korak", answer)
+            # blue, red = self.score_box.read(img)
+            # print(f"Final data: answer={answer} Blue score={blue} Red score={red} Clues={clues}",)
 
         return True
+
+    def score_boxes(self):
+        return self.blue_score_box, self.red_score_box
+
+    def read_answer(self, frame: MatLike):
+        if not self.answer:
+            self.answer = self.imreader.read_line(self.answer_box.crop(frame))
 
     # checks the HSV value of background color change of answer box. if answer is present the value exceeds the thresh
     def is_solved(self, frame: MatLike) -> bool:

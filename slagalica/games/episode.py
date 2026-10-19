@@ -13,6 +13,7 @@ from .game_ko_zna_zna import GameKoZnaZna
 from .game_asocijacije import GameAsocijacije
 from .player import Player, PlayerColor, Host
 from ..utils.util import handle_mouse_event, imshow
+from .score import Score
 
 @dataclass
 class EpisodeData:
@@ -27,7 +28,7 @@ class EpisodeData:
 @dataclass
 class Episode:
     video_filepath: Path
-    image_reader: ImageReader
+    imreader: ImageReader
     debug: bool = False 
     episode: EpisodeData | None = None
     games: list[BaseGame] = field(init=False)
@@ -36,18 +37,20 @@ class Episode:
     host: Host = field(default_factory=Host)
     blue_player: Player = field(default_factory=lambda: Player(color=PlayerColor.COLOR_BLUE))
     red_player: Player = field(default_factory=lambda: Player(color=PlayerColor.COLOR_BLUE))
+    score: Score = field(init=False)
 
     def __post_init__(self):
         self.games: list[BaseGame] = [
-            GameSlagalica(image_reader=self.image_reader),
-            GameMojBroj(image_reader=self.image_reader),
-            GameKorakPoKorak(image_reader=self.image_reader),
-            GameSkocko(image_reader=self.image_reader),
-            GameSpojnice(image_reader=self.image_reader),
-            GameKoZnaZna(image_reader=self.image_reader),
-            GameAsocijacije(image_reader=self.image_reader),
+            GameSlagalica(imreader=self.imreader),
+            GameMojBroj(imreader=self.imreader),
+            GameKorakPoKorak(imreader=self.imreader),
+            GameSkocko(imreader=self.imreader),
+            GameSpojnice(imreader=self.imreader),
+            GameKoZnaZna(imreader=self.imreader),
+            GameAsocijacije(imreader=self.imreader),
         ]
         self.current_game = self.games[0]
+        self.score: Score = field(default_factory=lambda: Score(imreader=self.imreader))
 
     def set_episode_data(self, img: MatLike): 
         ## check if frame contains episode data
@@ -74,6 +77,13 @@ class Episode:
     def parse_file_name(self, filename: str): 
         return
 
+    def next_game(self):
+        game = self.games[self.game_counter]
+        self.current_game = game
+        self.game_counter += 1
+        blue, red = game.score_boxes()
+        self.score.set_boxes(blue, red)
+
     def read_host_name(self, img: MatLike):
         print("reading host name")
         if self.host.name is None and self.host.can_read_name(img):
@@ -81,7 +91,7 @@ class Episode:
             name_box = self.host.name_box_frame(img)
             imshow("host", name_box)
             ## TODO: process it
-            hostname = self.image_reader.read_line(name_box, normalize=False)
+            hostname = self.imreader.read_line(name_box, normalize=False)
             print("hostname", hostname)
 
     def process_frame(self, img: MatLike):

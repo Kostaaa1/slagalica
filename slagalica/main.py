@@ -50,7 +50,7 @@ def main():
     VIDEOS_DIR = STATIC_DIR / "videos"
     ASSETS_DIR = BASE_DIR / "assets"
 
-    image_reader = PytesseractReader(debug_mode=True)
+    imreader = PytesseractReader(debug_mode=True)
 
     for f in VIDEOS_DIR.iterdir():
         if not f.is_file():
@@ -62,7 +62,7 @@ def main():
 
         episode = Episode(
             video_filepath=filepath,
-            image_reader=image_reader,
+            imreader=imreader,
             debug=True,
         )
         episode.process()

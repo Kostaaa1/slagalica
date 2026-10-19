@@ -12,17 +12,23 @@ RED_SHARE_THRESHOLD = 0.35
 
 @dataclass
 class Score:
-    blue_score_box: BoxPos
-    red_score_box: BoxPos
-    image_reader: ImageReader
+    imreader: ImageReader
+    blue_score_box: BoxPos | None = None
+    red_score_box: BoxPos | None = None
+
+    def set_boxes(self, blue: BoxPos, red: BoxPos):
+        self.blue_score_box = blue
+        self.redscore_box = red
 
     def blue_box_pixel_share(self, frame: MatLike) -> float:
+        assert self.blue_score_box, "blue score box isn't set"
         crop = self.blue_score_box.crop(frame)
         hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         mask = cv.inRange(hsv, BLUE_MASK_HSV_THRESH[0], BLUE_MASK_HSV_THRESH[1])
         return cv.countNonZero(mask) / mask.size 
 
     def red_box_pixel_share(self, frame: MatLike) -> float:
+        assert self.red_score_box, "red score box isn't set"
         crop = self.red_score_box.crop(frame)
         hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         low_mask = cv.inRange(hsv, RED_MASK_LOW_HSV_THRESH[0], RED_MASK_LOW_HSV_THRESH[1])
@@ -44,6 +50,8 @@ class Score:
         return True
 
     def read(self, frame: MatLike):
-        blue = self.image_reader.read_decimal(self.blue_score_box.crop(frame))
-        red = self.image_reader.read_decimal(self.red_score_box.crop(frame))
+        assert self.blue_score_box, "blue score box isn't set"
+        assert self.red_score_box, "red score box isn't set"
+        blue = self.imreader.read_decimal(self.blue_score_box.crop(frame))
+        red = self.imreader.read_decimal(self.red_score_box.crop(frame))
         return int(blue), int(red)
