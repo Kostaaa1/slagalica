@@ -5,6 +5,7 @@ from .player import PlayerColor
 
 class GameInterface(Protocol):
     def detect_board(self, img: MatLike) -> bool: ...
+    # def read_score(self, img: MatLike) -> tuple[int, int]: ...
     # def ended(self, img: MatLike) -> bool: ...
     # def round_1_ended(self, img: MatLike) -> bool: ...
     # def round_2_ended(self, img: MatLike) -> bool: ...
@@ -13,10 +14,12 @@ class GameInterface(Protocol):
     # def detect_animation_end(self, img: MatLike) -> bool: ...
 
 @dataclass()
-class GameState():
-    classname: type[GameInterface]
+class BaseGame(GameInterface, Protocol):
+    # name: str
     winner_round_1: PlayerColor | None = None
     winner_round_2: PlayerColor | None = None
     current_round: int = 0
     round_1_end_ms: int | None = None
+    round_1_start_ms: int | None = None
+    round_2_start_ms: int | None = None
     round_2_end_ms: int | None = None

@@ -3,33 +3,38 @@ from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
 from .score import Score
 from cv2.typing import MatLike
+from dataclasses import dataclass, field
+from .base import BaseGame
 
-class GameMojBroj():
-    def __init__(self, image_reader: ImageReader):
-        self.name = "Moj broj"
-        self.image_reader = image_reader
-        self.player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
-        self.host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
-        self.target_boxes = {
-            "digit_1": BoxPos(min_x=348, max_x=388, min_y=278, max_y=308),
-            "digit_2": BoxPos(min_x=408, max_x=448, min_y=278, max_y=308),
-            "digit_3": BoxPos(min_x=468, max_x=508, min_y=278, max_y=308),
-        }
-        self.game_value_boxes = {
-            "digit_1": BoxPos(min_x=104, max_x=140, min_y=322, max_y=352),
-            "digit_2": BoxPos(min_x=164, max_x=200, min_y=322, max_y=352),
-            "digit_3": BoxPos(min_x=224, max_x=260, min_y=322, max_y=352),
-            "digit_4": BoxPos(min_x=284, max_x=320, min_y=322, max_y=352),
-            "digit_5": BoxPos(min_x=424, max_x=510, min_y=322, max_y=352),
-            "digit_6": BoxPos(min_x=624, max_x=750, min_y=322, max_y=352),
-        }
-        self.score = self.score = Score(
+@dataclass(kw_only=True)
+class GameMojBroj(BaseGame):
+    image_reader: ImageReader
+    name = "Moj broj"
+    player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
+    host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
+    target_boxes = {
+        "digit_1": BoxPos(min_x=348, max_x=388, min_y=278, max_y=308),
+        "digit_2": BoxPos(min_x=408, max_x=448, min_y=278, max_y=308),
+        "digit_3": BoxPos(min_x=468, max_x=508, min_y=278, max_y=308),
+    }
+    game_value_boxes = {
+        "digit_1": BoxPos(min_x=104, max_x=140, min_y=322, max_y=352),
+        "digit_2": BoxPos(min_x=164, max_x=200, min_y=322, max_y=352),
+        "digit_3": BoxPos(min_x=224, max_x=260, min_y=322, max_y=352),
+        "digit_4": BoxPos(min_x=284, max_x=320, min_y=322, max_y=352),
+        "digit_5": BoxPos(min_x=424, max_x=510, min_y=322, max_y=352),
+        "digit_6": BoxPos(min_x=624, max_x=750, min_y=322, max_y=352),
+    }
+    score: Score = field(init=False) 
+    last_computed_mean = 0
+    current_round = 0
+
+    def __post_init__(self):
+        self.score = Score(
             blue_score_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264),
             red_score_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264),
-            image_reader=image_reader
+            image_reader=self.image_reader
         )
-        self.last_computed_mean = 0
-        self.current_round = 0
 
     def detect_board(self, img: MatLike) -> bool:
         if not self.score.check_presence(img):

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 import cv2 as cv, numpy as np
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
+from cv2.typing import MatLike
 
 BLUE_MASK_HSV_THRESH = [np.array([90, 120, 120]), np.array([110, 255, 255])]
 RED_MASK_LOW_HSV_THRESH = [np.array([0, 120, 120]), np.array([10, 255, 255])]
@@ -15,13 +16,13 @@ class Score:
     red_score_box: BoxPos
     image_reader: ImageReader
 
-    def blue_box_pixel_share(self, frame: cv2.typing.MatLike) -> float:
+    def blue_box_pixel_share(self, frame: MatLike) -> float:
         crop = self.blue_score_box.crop(frame)
         hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         mask = cv.inRange(hsv, BLUE_MASK_HSV_THRESH[0], BLUE_MASK_HSV_THRESH[1])
         return cv.countNonZero(mask) / mask.size 
 
-    def red_box_pixel_share(self, frame: cv2.typing.MatLike) -> float:
+    def red_box_pixel_share(self, frame: MatLike) -> float:
         crop = self.red_score_box.crop(frame)
         hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         low_mask = cv.inRange(hsv, RED_MASK_LOW_HSV_THRESH[0], RED_MASK_LOW_HSV_THRESH[1])
@@ -29,7 +30,7 @@ class Score:
         mask = cv.bitwise_or(low_mask, high_mask) 
         return cv.countNonZero(mask) / mask.size
 
-    def check_presence(self, frame: cv2.typing.MatLike):
+    def check_presence(self, frame: MatLike):
         blue_share = self.blue_box_pixel_share(frame)
         blue_present = blue_share > BLUE_SHARE_THRESHOLD
         if not blue_present:
@@ -42,7 +43,7 @@ class Score:
 
         return True
 
-    def read(self, frame: cv2.typing.MatLike):
+    def read(self, frame: MatLike):
         blue = self.image_reader.read_decimal(self.blue_score_box.crop(frame))
         red = self.image_reader.read_decimal(self.red_score_box.crop(frame))
         return int(blue), int(red)

@@ -3,6 +3,8 @@ from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
 from .score import Score
 from cv2.typing import MatLike
+from dataclasses import dataclass, field
+from .base import BaseGame
 
 class ClueBox:
     def __init__(self, reader: ImageReader):
@@ -35,23 +37,26 @@ class ClueBox:
 
         return self.clues
 
-class GameKorakPoKorak():
+@dataclass(kw_only=True)
+class GameKorakPoKorak(BaseGame):
+    image_reader: ImageReader
+    name = "Korak po korak"
+    score_box: Score = field(init=False)
+    clue_box: ClueBox = field(init=False)
+    answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
+    blue_score = 0
+    red_score = 0
+    answer = ""
+    clues = []
+
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
-    def __init__(self, image_reader: ImageReader):
-        self.name = "Korak po korak"
-        self.answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
+    def __post_init__(self):
         self.score_box = Score(
             blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436),
             red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436),
-            image_reader=image_reader,
+            image_reader=self.image_reader,
         )
-        self.clue_box = ClueBox(image_reader)
-        self.image_reader = image_reader
-
-        self.blue_score = 0
-        self.red_score = 0
-        self.answer = ""
-        self.clues = []
+        self.clue_box = ClueBox(self.image_reader)
 
     def read_answer(self, frame: MatLike):
         if not self.answer:
