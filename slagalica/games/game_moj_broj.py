@@ -27,14 +27,17 @@ class GameMojBroj(BaseGame):
     }
     last_computed_mean = 0
     current_round = 0
-    blue_score_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
-    red_score_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
+    blue_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
+    red_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
 
     def detect_board(self, img: MatLike) -> bool:
         return True
 
     def score_boxes(self):
-        return self.blue_score_box, self.red_score_box
+        return self.blue_box, self.red_box
+
+    def round_ended(self) -> bool:
+        return False
 
     def round_end(self, frame: MatLike) -> bool:
         cropped = self.host_answer_box.crop(frame)

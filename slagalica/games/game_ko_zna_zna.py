@@ -11,13 +11,14 @@ class GameKoZnaZna(BaseGame):
     imreader: ImageReader
     score: Score = field(init=False)
     answer_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
-    blue_score_box=BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
-    red_score_box=BoxPos(min_x=474, max_x=572, min_y=220, max_y=262)
+    blue_box=BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
+    red_box=BoxPos(min_x=474, max_x=572, min_y=220, max_y=262)
         
     def detect_board(self, img: MatLike) -> bool:
-        if not self.score.check_presence(img):
-            return False
         return True
 
     def score_boxes(self):
-        return self.blue_score_box, self.red_score_box
+        return self.blue_box, self.red_box
+
+    def round_ended(self) -> bool:
+        return False

@@ -47,8 +47,8 @@ class GameKorakPoKorak(BaseGame):
     red_score = 0
     answer = ""
     clues = []
-    blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436)
-    red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436)
+    blue_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436)
+    red_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436)
 
     ## TODO: do not pass frame arg because this would bean that new class would need to be instantiated for every frame...
     def __post_init__(self):
@@ -68,7 +68,10 @@ class GameKorakPoKorak(BaseGame):
         return True
 
     def score_boxes(self):
-        return self.blue_score_box, self.red_score_box
+        return self.blue_box, self.red_box
+
+    def round_ended(self) -> bool:
+        return False
 
     def read_answer(self, frame: MatLike):
         if not self.answer:

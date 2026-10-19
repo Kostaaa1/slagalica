@@ -13,30 +13,32 @@ RED_SHARE_THRESHOLD = 0.35
 @dataclass
 class Score:
     imreader: ImageReader
-    blue_score_box: BoxPos | None = None
-    red_score_box: BoxPos | None = None
+    blue_box: BoxPos | None = None
+    red_box: BoxPos | None = None
+    blue: int = 0
+    red: int = 0
 
     def set_boxes(self, blue: BoxPos, red: BoxPos):
-        self.blue_score_box = blue
-        self.redscore_box = red
+        self.blue_box = blue
+        self.red_box = red
 
     def blue_box_pixel_share(self, frame: MatLike) -> float:
-        assert self.blue_score_box, "blue score box isn't set"
-        crop = self.blue_score_box.crop(frame)
+        assert self.blue_box, "blue score box isn't set"
+        crop = self.blue_box.crop(frame)
         hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         mask = cv.inRange(hsv, BLUE_MASK_HSV_THRESH[0], BLUE_MASK_HSV_THRESH[1])
         return cv.countNonZero(mask) / mask.size 
 
     def red_box_pixel_share(self, frame: MatLike) -> float:
-        assert self.red_score_box, "red score box isn't set"
-        crop = self.red_score_box.crop(frame)
+        assert self.red_box, "red score box isn't set"
+        crop = self.red_box.crop(frame)
         hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         low_mask = cv.inRange(hsv, RED_MASK_LOW_HSV_THRESH[0], RED_MASK_LOW_HSV_THRESH[1])
         high_mask = cv.inRange(hsv, RED_MASK_HIGH_HSV_THRESH[0], RED_MASK_HIGH_HSV_THRESH[1])
         mask = cv.bitwise_or(low_mask, high_mask) 
         return cv.countNonZero(mask) / mask.size
 
-    def check_presence(self, frame: MatLike):
+    def in_frame(self, frame: MatLike) -> bool:
         blue_share = self.blue_box_pixel_share(frame)
         blue_present = blue_share > BLUE_SHARE_THRESHOLD
         if not blue_present:
@@ -50,8 +52,8 @@ class Score:
         return True
 
     def read(self, frame: MatLike):
-        assert self.blue_score_box, "blue score box isn't set"
-        assert self.red_score_box, "red score box isn't set"
-        blue = self.imreader.read_decimal(self.blue_score_box.crop(frame))
-        red = self.imreader.read_decimal(self.red_score_box.crop(frame))
+        assert self.blue_box, "blue score box isn't set"
+        assert self.red_box, "red score box isn't set"
+        blue = self.imreader.read_decimal(self.blue_box.crop(frame))
+        red = self.imreader.read_decimal(self.red_box.crop(frame))
         return int(blue), int(red)
