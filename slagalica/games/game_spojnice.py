@@ -4,6 +4,7 @@ from ..ocr.reader import ImageReader
 from .score import Score
 from dataclasses import dataclass, field
 from .base import BaseGame
+from typing import Any
 
 @dataclass(kw_only=True)
 class GameSpojnice(BaseGame):
@@ -19,5 +20,11 @@ class GameSpojnice(BaseGame):
     def detect_board(self, img: MatLike) -> bool:
         return True
 
-    def round_ended(self) -> bool:
+    def round_ended(self, img: MatLike) -> bool:
         return False
+
+    def extract(self, img: MatLike):
+        return
+
+    def serialize(self) -> dict[str, Any]:
+        return {}

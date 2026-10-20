@@ -5,6 +5,7 @@ from .score import Score
 from cv2.typing import MatLike
 from dataclasses import dataclass, field
 from .base import BaseGame
+from typing import Any
 
 class ClueBox:
     def __init__(self, reader: ImageReader):
@@ -67,19 +68,25 @@ class GameKorakPoKorak(BaseGame):
 
         return True
 
-    def score_boxes(self):
-        return self.blue_box, self.red_box
-
-    def round_ended(self) -> bool:
-        return False
-
-    def read_answer(self, frame: MatLike):
-        if not self.answer:
-            self.answer = self.imreader.read_line(self.answer_box.crop(frame))
-
     # checks the HSV value of background color change of answer box. if answer is present the value exceeds the thresh
     def is_solved(self, frame: MatLike) -> bool:
         ANSWER_BOX_VALUE_THRESH = 180
         cropped = self.answer_box.crop(frame)
         hsv = cv.cvtColor(cropped, cv.COLOR_RGB2HSV)
         return np.mean(hsv[:, :, 2]) > ANSWER_BOX_VALUE_THRESH
+
+    def score_boxes(self):
+        return self.blue_box, self.red_box
+
+    def round_ended(self, img: MatLike) -> bool:
+        return False
+
+    def extract(self, img: MatLike):
+        return
+
+    def serialize(self) -> dict[str, Any]:
+        return {}
+
+    def read_answer(self, frame: MatLike):
+        if not self.answer:
+            self.answer = self.imreader.read_line(self.answer_box.crop(frame))

@@ -1,15 +1,14 @@
 import cv2 as cv, numpy as np
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
-from .score import Score
 from cv2.typing import MatLike
 from dataclasses import dataclass, field
 from .base import BaseGame
+from typing import Any
 
 @dataclass(kw_only=True)
 class GameMojBroj(BaseGame):
     imreader: ImageReader
-    name = "Moj broj"
     player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
     host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
     target_boxes = {
@@ -25,10 +24,16 @@ class GameMojBroj(BaseGame):
         "digit_5": BoxPos(min_x=424, max_x=510, min_y=322, max_y=352),
         "digit_6": BoxPos(min_x=624, max_x=750, min_y=322, max_y=352),
     }
-    last_computed_mean = 0
-    current_round = 0
     blue_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
     red_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
+
+    target: int | None = None
+    available_no: list[int] | None = None
+    host_answer: str | None = None
+    player_answer: str | None = None
+
+    def round_ended(self, img: MatLike) -> bool:
+        return False
 
     def detect_board(self, img: MatLike) -> bool:
         return True
@@ -36,8 +41,11 @@ class GameMojBroj(BaseGame):
     def score_boxes(self):
         return self.blue_box, self.red_box
 
-    def round_ended(self) -> bool:
-        return False
+    def extract(self, img: MatLike):
+        return
+
+    def serialize(self) -> dict[str, Any]:
+        return {}
 
     def round_end(self, frame: MatLike) -> bool:
         cropped = self.host_answer_box.crop(frame)
@@ -75,10 +83,10 @@ class GameMojBroj(BaseGame):
 
         return
 
-    def read_host_answer(self, frame: MatLike):
-        cropped = self.host_answer_box.crop(frame)
-        return self.imreader.read_block(cropped)
+    # def read_host_answer(self, frame: MatLike):
+    #     cropped = self.host_answer_box.crop(frame)
+    #     return self.imreader.read_block(cropped)
 
-    def read_player_answer(self, frame: MatLike) -> str:
-        cropped = self.player_answer_box.crop(frame)
-        return self.imreader.read_block(cropped)
+    # def read_player_answer(self, frame: MatLike) -> str:
+    #     cropped = self.player_answer_box.crop(frame)
+    #     return self.imreader.read_block(cropped)
