@@ -2,15 +2,15 @@ import cv2 as cv, numpy as np
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
 from cv2.typing import MatLike
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from .base import BaseGame
 from typing import Any
+
+YELLOW_TEXT_HSV_RANGE = (np.array([25, 80, 120]), np.array([40, 255, 255]))
 
 @dataclass(kw_only=True)
 class GameMojBroj(BaseGame):
     imreader: ImageReader
-    player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
-    host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
     target_boxes = {
         "digit_1": BoxPos(min_x=348, max_x=388, min_y=278, max_y=308),
         "digit_2": BoxPos(min_x=408, max_x=448, min_y=278, max_y=308),
@@ -24,16 +24,24 @@ class GameMojBroj(BaseGame):
         "digit_5": BoxPos(min_x=424, max_x=510, min_y=322, max_y=352),
         "digit_6": BoxPos(min_x=624, max_x=750, min_y=322, max_y=352),
     }
+    player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
+    host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
     blue_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
     red_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
-
-    target: int | None = None
-    available_no: list[int] | None = None
     host_answer: str | None = None
     player_answer: str | None = None
+    no_options: list[int] | None = None
+    target_no: int | None = None
+    name = "Moj broj"
+
+    def detect_host_answer(self, img: MatLike) -> bool:
+        crop = self.host_answer_box.crop(img)
+        range = cv.inRange(crop, YELLOW_TEXT_HSV_RANGE[0], YELLOW_TEXT_HSV_RANGE[1])
+        share = cv.countNonZero(range) / range.size
+        return share > 0.0
 
     def round_ended(self, img: MatLike) -> bool:
-        return False
+        return self.detect_host_answer(img)
 
     def detect_board(self, img: MatLike) -> bool:
         return True
@@ -42,51 +50,17 @@ class GameMojBroj(BaseGame):
         return self.blue_box, self.red_box
 
     def extract(self, img: MatLike):
-        return
+        # TODO: host text is yellow, we need to normalize it differently
+        self.host_answer = self.imreader.read_math_expression(self.host_answer_box.crop(img))
+        self.player_answer = self.imreader.read_math_expression(self.player_answer_box.crop(img))
+        # TODO: read other data: letters if needed
 
     def serialize(self) -> dict[str, Any]:
-        return {}
-
-    def round_end(self, frame: MatLike) -> bool:
-        cropped = self.host_answer_box.crop(frame)
-        hsvblue = cv.cvtColor(cropped, cv.COLOR_BGR2HSV)
-        hue = hsvblue[:, :, 0]
-        mean = round(np.mean(hue))
-        print("MEAN VALUE:", mean)
-        if self.last_computed_mean > 0 and mean < self.last_computed_mean:
-            print("ROUND ENDED, SHOULD READ FROM FRAME")
-        self.last_computed_mean = mean
-        
-        # for i, name in enumerate("HSV"):
-        #     ch = hsvblue[:, :, i]
-        #     print(name,"min",ch.min(),"max",ch.max(),"median",np.median(ch), "mean", np.mean(ch))
-
-        return False
-
-    # crop values from boxes and compare to static frame table
-    def read_game_data(self, frame: MatLike):
-        for key, box in self.target_boxes.items():
-            cropped = box.crop(frame)
-            cropped = self.imreader.normalize(cropped)
-            # read = self.imreader.read_decimal(cropped)
-            # print(read)
-            # cv.imshow(key, cropped)
-            # cv.waitKey(0)
-
-        for key, box in self.game_value_boxes.items():
-            cropped = box.crop(frame)
-            cropped = self.imreader.normalize(cropped)
-            # read = self.imreader.read_decimal(cropped)
-            # print(read)
-            # cv.imshow(key, cropped)
-            # cv.waitKey(0)
-
-        return
-
-    # def read_host_answer(self, frame: MatLike):
-    #     cropped = self.host_answer_box.crop(frame)
-    #     return self.imreader.read_block(cropped)
-
-    # def read_player_answer(self, frame: MatLike) -> str:
-    #     cropped = self.player_answer_box.crop(frame)
-    #     return self.imreader.read_block(cropped)
+        return {
+            "target_no": self.target_no,
+            "options": self.no_options,
+            "answers": {
+                "host": self.host_answer,
+                "player": self.player_answer,
+            }
+        }

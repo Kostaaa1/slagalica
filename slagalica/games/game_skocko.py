@@ -13,6 +13,7 @@ class GameSkocko(BaseGame):
     answer_box = BoxPos(min_x=198, max_x=656, min_y=400, max_y=440)
     blue_box=BoxPos(min_x=670, max_x=768, min_y=230, max_y=270)
     red_box=BoxPos(min_x=670, max_x=768, min_y=284, max_y=324)
+    name = "Skočko"
 
     def detect_board(self, img: MatLike) -> bool:
         return True

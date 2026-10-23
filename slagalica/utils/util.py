@@ -1,13 +1,17 @@
 import cv2 as cv, numpy as np
 from cv2.typing import MatLike
+from typing import Any
 
-def handle_mouse_event(event, x, y, flags, param):
+def handle_mouse_event(event: int, x: int, y: int, flags: int, param: Any | None):
+    assert param is not None, "param must be provided"
+
     if event == cv.EVENT_LBUTTONDOWN:
-        bgr = param[y:y+1, x:x+1]
+        img: MatLike = param
+        bgr = img[y:y+1, x:x+1]
         hsv = cv.cvtColor(bgr, cv.COLOR_BGR2HSV)[0, 0]
         print(
             f"X={x} Y={y} "
-            f"BGR={bgr[0, 0]} "
+            f"BGR={bgr} "
             f"HSV={hsv}"
         )
 
@@ -20,3 +24,8 @@ def is_mostly_white(img: MatLike) -> bool:
     mask = cv.inRange(hsv, np.array([0,0,170]), np.array([179, 80, 255]))
     share = cv.countNonZero(mask) / mask.size
     return share >= 0.9 and share <= 1.0
+
+def get_white_px_share(img: MatLike) -> float:
+    gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
+    _, mask = cv.threshold(gray, 200, 255, cv.THRESH_BINARY)
+    return cv.countNonZero(mask) / mask.size

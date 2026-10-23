@@ -18,6 +18,7 @@ class GameAsocijacije(BaseGame):
     answer_box = BoxPos(min_x=281, max_x=574, min_y=230, max_y=255)
     blue_box=BoxPos(min_x=327, max_x=411, min_y=46, max_y=81)
     red_box=BoxPos(min_x=443, max_x=528, min_y=46, max_y=81)
+    name = "Asocijacije"
 
     def detect_board(self, img: MatLike) -> bool:
         return True

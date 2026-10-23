@@ -1,4 +1,4 @@
-import cv2 as cv, sys, numpy as np
+import cv2 as cv
 from cv2.typing import MatLike
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,7 +14,6 @@ from .game_asocijacije import GameAsocijacije
 from .player import Player, PlayerColor, Host
 from ..utils.util import handle_mouse_event, imshow
 from .score import Score
-import json
 
 @dataclass
 class EpisodeData:
@@ -50,7 +49,7 @@ class Episode:
             GameAsocijacije(imreader=self.imreader),
         ]
         self.score = Score(imreader=self.imreader)
-        self.next_game()
+        self.advance_game()
 
     def set_episode_data(self, img: MatLike): 
         can_read = True
@@ -80,15 +79,19 @@ class Episode:
     #         hostname = self.imreader.read_line(name_box, normalize=False)
     #         print("hostname", hostname)
 
-    def next_game(self):
+    def advance_game(self):
         if self.next_game_counter >= len(self.games): return
-        
         self.current_game = self.games[self.next_game_counter]
         self.next_game_counter += 1
         blue_box, red_box = self.current_game.score_boxes()
         self.score.set_boxes(blue_box, red_box)
+        print("New game:", self.current_game.name)
 
-    def determine_winner(self, old_blue: int, new_blue: int, old_red: int, new_red: int):
+    def determine_winner(self, img: MatLike) -> PlayerColor | None:
+        old_blue, old_red = self.score.values()
+        self.score.extract(img)
+        new_blue, new_red = self.score.values()
+
         round_winner: PlayerColor
         if new_blue > old_blue:
             round_winner = PlayerColor.COLOR_BLUE
@@ -99,51 +102,47 @@ class Episode:
 
         return round_winner
 
-    ## check for current game
-    ## check if score with position of current game is present
-    ## check if board for current game is present
-    ## check if round has ended
-    ## update score by reading from frame
-    ## determine the winner by checking the change in score (if the score is same as previous/unchanged, then return early)
-    ## extract the data from frame
-    ## finish the round
-    ## check if the game is ended (both rounds complete), otherwise go to next round
     def process_frame(self, img: MatLike, frame_pos_msec: float):
         game = self.current_game
 
-        if self.score.in_frame(img) and game.detect_board(img):
-            if game.current_round.start_ms is None: 
-                game.current_round.start(frame_pos_msec, self.score.blue, self.score.red)
+        ## check is score for the game is in frame
+        if self.score.in_frame(img):
+            active_round = game.current_round()
+            # print("IS BOARD CLEARED:", game.is_board_cleared(img))
+            # active_round.start(frame_pos_msec, self.score.values())
+
+            if game.is_board_cleared(img) and active_round.game_data:
+                game.advance_round()
+                active_round = game.current_round()
+                active_round.start(frame_pos_msec, self.score.values())
+                print("ACTIVE ROUND", active_round)
 
             if game.round_ended(img):
-                old_blue, old_red = self.score.blue, self.score.red
-                self.score.update(img)
-                blue, red = self.score.blue, self.score.red
-
-                round_winner = self.determine_winner(old_blue, blue, old_red, red)
-                if not round_winner: return
+                round_winner = self.determine_winner(img)
+                if round_winner is None: return
 
                 game.extract(img)
+                serialized = game.serialize()
 
-                game.current_round.finish(
+                game.current_round().finish(
                     winner=round_winner, 
-                    end_score=(blue, red), 
+                    game_data=serialized,
+                    end_score=self.score.values(), 
                     end_ms=frame_pos_msec, 
-                    game_data=game.serialize(),
                 )
 
-                print("Finisehd round", game.current_round.serialize())
+                print("ended round", serialized)
 
                 if game.ended():
                     data = game.collect()
                     print("ended game", data)
-                    self.next_game()
-                else:
-                    game.next_round()
+                    self.advance_game()
 
     def process(self):
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
+
+        # cap.set(cv.CAP_PROP_POS_MSEC, (5* 60 + 20) * 1000)
 
         print(f"\n===== {self.filepath} =====")
 
@@ -168,10 +167,8 @@ class Episode:
             if frame_iterated % frame_spread == 0:
                 ok, img = cap.retrieve()
                 assert ok, "assert: must retrieve the frame"
-
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-
-                imshow("frame", img)
+                imshow("main image", img)
                 cv.setMouseCallback("frame", handle_mouse_event, param=img)
 
             frame_iterated += 1

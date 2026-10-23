@@ -13,57 +13,59 @@ RED_SHARE_THRESHOLD = 0.35
 @dataclass
 class Score:
     imreader: ImageReader
-    blue_box: BoxPos | None = None
-    red_box: BoxPos | None = None
-    blue: int = 0
-    red: int = 0
-    init_read: bool = False
+    _blue_box: BoxPos | None = None
+    _red_box: BoxPos | None = None
+    _blue: int = 0
+    _red: int = 0
+    _init_read: bool = False
 
     def set_boxes(self, blue: BoxPos, red: BoxPos):
-        self.blue_box = blue
-        self.red_box = red
+        self._blue_box = blue
+        self._red_box = red
 
     def is_mostly_blue(self, cropped: MatLike) -> bool:
-        assert self.blue_box, "blue score box isn't set"
+        assert self._blue_box, "blue score box isn't set"
         hsv = cv.cvtColor(cropped, cv.COLOR_BGR2HSV)
         mask = cv.inRange(hsv, BLUE_SCORE_HSV_RANGE[0], BLUE_SCORE_HSV_RANGE[1])
-        red = cv.countNonZero(mask) / mask.size 
-        return red > RED_SHARE_THRESHOLD
+        blue_share = cv.countNonZero(mask) / mask.size 
+        return blue_share > BLUE_SHARE_THRESHOLD
 
-    def is_mostly_white(self, cropped: MatLike) -> bool:
-        assert self.red_box, "red score box isn't set"
+    def is_mostly_red(self, cropped: MatLike) -> bool:
+        assert self._red_box, "red score box isn't set"
         hsv = cv.cvtColor(cropped, cv.COLOR_BGR2HSV)
         low_mask = cv.inRange(hsv, RED_SCORE_LOW_HSV_RANGE[0], RED_SCORE_LOW_HSV_RANGE[1])
         high_mask = cv.inRange(hsv, RED_SCORE_HIGH_HSV_RANGE[0], RED_SCORE_HIGH_HSV_RANGE[1])
         mask = cv.bitwise_or(low_mask, high_mask) 
-        share = cv.countNonZero(mask) / mask.size
-        return share > BLUE_SHARE_THRESHOLD
+        red_share = cv.countNonZero(mask) / mask.size
+        return red_share > RED_SHARE_THRESHOLD
+
+    def values(self): 
+        return (self._blue, self._red)
 
     def update_cropped(self, blue_score: MatLike, red_score: MatLike):
-        self.blue = self.imreader.read_decimal(blue_score)
-        self.red = self.imreader.read_decimal(red_score)
+        self._blue = self.imreader.read_decimal(blue_score)
+        self._red = self.imreader.read_decimal(red_score)
 
-    def update(self, img: MatLike):
-        assert self.blue_box, "blue score box isn't set"
-        assert self.red_box, "red score box isn't set"
-        self.blue = self.imreader.read_decimal(self.blue_box.crop(img))
-        self.red = self.imreader.read_decimal(self.red_box.crop(img))
+    def extract(self, img: MatLike):
+        assert self._blue_box, "blue score box isn't set"
+        assert self._red_box, "red score box isn't set"
+        self._blue = self.imreader.read_decimal(self._blue_box.crop(img))
+        self._red = self.imreader.read_decimal(self._red_box.crop(img))
 
     def in_frame(self, img: MatLike) -> bool:
-        assert self.blue_box, "blue score box isn't set"
-        assert self.red_box, "red score box isn't set"
+        assert self._blue_box, "blue score box isn't set"
+        assert self._red_box, "red score box isn't set"
 
-        blue_score = self.blue_box.crop(img)
+        blue_score = self._blue_box.crop(img)
         if not self.is_mostly_blue(blue_score):
             return False
 
-        red_score = self.red_box.crop(img)
-        if not self.is_mostly_white(red_score):
+        red_score = self._red_box.crop(img)
+        if not self.is_mostly_red(red_score):
             return False
 
-        if not self.init_read:
+        if not self._init_read:
             self.update_cropped(blue_score, red_score)
-            self.init_read = True
-            # self.started
+            self._init_read = True
 
         return True

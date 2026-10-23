@@ -14,6 +14,7 @@ class GameKoZnaZna(BaseGame):
     answer_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
     blue_box=BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
     red_box=BoxPos(min_x=474, max_x=572, min_y=220, max_y=262)
+    name = "Ko zna zna"
         
     def detect_board(self, img: MatLike) -> bool:
         return True

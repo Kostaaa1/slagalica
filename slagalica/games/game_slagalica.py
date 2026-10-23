@@ -2,7 +2,7 @@ import cv2 as cv, numpy as np
 from cv2.typing import MatLike
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 from .base import BaseGame
 
@@ -18,20 +18,27 @@ class GameSlagalica(BaseGame):
     host_answer: str | None = None
     player_answer: str | None = None
     letters: list[str] | None = None
+    name = "Slagalica"
 
-    def host_answered(self, img: MatLike) -> bool:
-        crop = self.host_answer_box.crop(img)
-        range = cv.inRange(crop, white_px_range[0], white_px_range[1])
-        share = cv.countNonZero(range) / range.size
-        return share > 0.0
-
-    def player_answered(self, img: MatLike) -> bool:
+    def player_answer_box_white_px_share(self, img: MatLike) -> float:
         crop = self.player_answer_box.crop(img)
         range = cv.inRange(crop, white_px_range[0], white_px_range[1])
-        share = cv.countNonZero(range) / range.size
-        return share > 0.0
+        return cv.countNonZero(range) / range.size
 
-    ### interface
+    def host_answer_box_white_px_share(self, img: MatLike) -> float:
+        crop = self.host_answer_box.crop(img)
+        range = cv.inRange(crop, white_px_range[0], white_px_range[1])
+        return cv.countNonZero(range) / range.size
+
+    def host_answered(self, img: MatLike) -> bool:
+        return self.host_answer_box_white_px_share(img) > 0.0
+
+    def player_answered(self, img: MatLike) -> bool:
+        return self.player_answer_box_white_px_share(img) > 0.0
+
+    def is_board_cleared(self, img: MatLike) -> bool:
+        return self.player_answer_box_white_px_share(img) == 0
+
     def score_boxes(self):
         return self._blue_box, self._red_box
 
