@@ -26,30 +26,32 @@ class GameMojBroj(BaseGame):
     }
     player_answer_box = BoxPos(min_x=75, max_x=776, min_y=370, max_y=414)
     host_answer_box = BoxPos(min_x=188, max_x=664, min_y=414, max_y=456)
-    blue_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
-    red_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
+    blue_score_box=BoxPos(min_x=105, max_x=188, min_y=228, max_y=264)
+    red_score_box=BoxPos(min_x=665, max_x=750, min_y=228, max_y=264)
     host_answer: str | None = None
     player_answer: str | None = None
     no_options: list[int] | None = None
     target_no: int | None = None
     name = "Moj broj"
 
-    def detect_host_answer(self, img: MatLike) -> bool:
+    def host_answer_box_text_px_share(self, img: MatLike):
         crop = self.host_answer_box.crop(img)
         range = cv.inRange(crop, YELLOW_TEXT_HSV_RANGE[0], YELLOW_TEXT_HSV_RANGE[1])
-        share = cv.countNonZero(range) / range.size
-        return share > 0.0
+        return cv.countNonZero(range) / range.size
 
-    def round_ended(self, img: MatLike) -> bool:
+    def detect_host_answer(self, img: MatLike) -> bool:
+        return self.host_answer_box_text_px_share(img) > 0.0
+
+    def is_game_end_frame(self, img: MatLike) -> bool:
         return self.detect_host_answer(img)
 
     def detect_board(self, img: MatLike) -> bool:
         return True
 
     def score_boxes(self):
-        return self.blue_box, self.red_box
+        return self.blue_score_box, self.red_score_box
 
-    def extract(self, img: MatLike):
+    def read_from_frame(self, img: MatLike):
         # TODO: host text is yellow, we need to normalize it differently
         self.host_answer = self.imreader.read_math_expression(self.host_answer_box.crop(img))
         self.player_answer = self.imreader.read_math_expression(self.player_answer_box.crop(img))

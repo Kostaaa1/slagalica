@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from cv2.typing import MatLike
 
-@dataclass(frozen=True)
+# @dataclass(frozen=True)
+@dataclass
 class BoxPos():
     min_x: int
     max_x: int

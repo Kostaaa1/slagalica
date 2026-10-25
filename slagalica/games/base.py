@@ -7,10 +7,9 @@ from ..geometry import BoxPos
 class GameInterface(Protocol):
     def detect_board(self, img: MatLike) -> (bool): ...
     def score_boxes(self) -> tuple[BoxPos, BoxPos]: ...
-    def round_ended(self, img: MatLike) -> bool: ...
-    def extract(self, img: MatLike): ...
+    def is_game_end_frame(self, img: MatLike) -> bool: ...
+    def read_from_frame(self, img: MatLike): ...
     def serialize(self) -> dict[str, Any]: ...
-    def is_board_cleared(self, img: MatLike) -> bool: ...
 
 @dataclass
 class Round():
@@ -44,8 +43,16 @@ class Round():
             "game_data": self.game_data,
         }
 
-    def start(self, pos_ms: float, start_score: tuple[int, int]):
-        self.start_ms = pos_ms
+    def finished(self) -> bool:
+        return (
+            self.end_ms is not None
+            and self.end_score is not None
+            and self.winner is not None
+        )
+
+    def start(self, start_ms: float, start_score: tuple[int, int]):
+        if self.start_ms is not None and self.start_score is not None: return
+        self.start_ms = start_ms
         self.start_score = start_score 
 
     def finish(self, winner: PlayerColor, end_score: tuple[int, int], end_ms: float, game_data: Any):
@@ -57,30 +64,21 @@ class Round():
 @dataclass(kw_only=True)
 class BaseGame(GameInterface):
     name: str = field(default="", init=False)
-    _current_round_id: int = 0
+    _round_id: int = 0
     _rounds: list[Round] = field(default_factory=lambda: [
         Round(),
         Round(),
     ])
 
-    def current_round(self) -> Round: 
-        return self._rounds[self._current_round_id]
+    def round(self) -> Round: 
+        return self._rounds[self._round_id]
 
     def ended(self) -> bool: 
-        return all(r.winner is not None for r in self._rounds)
+        return all(r.finished() for r in self._rounds)
 
     def advance_round(self):
-        # if self._current_round_id is None:
-        #     self._current_round_id = 0
-        # elif self._current_round_id is 0:
-        #     self._current_round_id = 1
-        # else:
-            # raise ValueError("Valueerror: shouldn't reach the point")
-
-        if self._current_round_id is 0:
-            self._current_round_id = 1
-        else: 
-            raise ValueError("Valueerror: shouldn't reach the point")
+        if self._round_id is 0: self._round_id = 1
+        # else: raise ValueError("Valueerror: shouldn't reach the point")
 
     def collect(self) -> dict[str, dict[str, Any]]:
         return {

@@ -47,8 +47,8 @@ class GameKorakPoKorak(BaseGame):
     clue_box: ClueBox = field(default_factory=ClueBox)
     # y 402-436 leaves out the white box border at y=439, tesseract reads the border line as text
     answer_box = BoxPos(min_x=198, max_x=656, min_y=402, max_y=436)
-    blue_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436)
-    red_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436)
+    blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436)
+    red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436)
     target_word: str | None = None
     name = "Korak po korak"
     clues: list[str] = field(default_factory=list[str])
@@ -61,17 +61,17 @@ class GameKorakPoKorak(BaseGame):
         return np.mean(hsv[:, :, 2]) > ANSWER_BOX_VALUE_THRESH
 
     def score_boxes(self):
-        return self.blue_box, self.red_box
+        return self.blue_score_box, self.red_score_box
 
     # TODO: add detection if the game ended
-    def round_ended(self, img: MatLike) -> bool:
+    def is_game_end_frame(self, img: MatLike) -> bool:
         ended = self.detect_text_in_answer_box(img) and self.clue_box.detect_text_in_clue_boxes(img)
         return ended
 
     def detect_board(self, img: MatLike) -> bool:
         return True
 
-    def extract(self, img: MatLike):
+    def read_from_frame(self, img: MatLike):
         answer = self.imreader.normalize(self.answer_box.crop(img))
         self.target_word = self.imreader.read_line(answer, normalize=False)
         self.clues = self.clue_box.read_clues(img, self.imreader)

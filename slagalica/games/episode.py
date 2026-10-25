@@ -40,13 +40,13 @@ class Episode:
 
     def __post_init__(self): 
         self.games: list[BaseGame] = [
-            GameSlagalica(imreader=self.imreader),
-            GameMojBroj(imreader=self.imreader),
-            GameKorakPoKorak(imreader=self.imreader),
-            GameSkocko(imreader=self.imreader),
+            # GameSlagalica(imreader=self.imreader),
+            # GameMojBroj(imreader=self.imreader),
+            # GameKorakPoKorak(imreader=self.imreader),
+            # GameSkocko(imreader=self.imreader),
             GameSpojnice(imreader=self.imreader),
-            GameKoZnaZna(imreader=self.imreader),
-            GameAsocijacije(imreader=self.imreader),
+            # GameKoZnaZna(imreader=self.imreader),
+            # GameAsocijacije(imreader=self.imreader),
         ]
         self.score = Score(imreader=self.imreader)
         self.advance_game()
@@ -83,13 +83,13 @@ class Episode:
         if self.next_game_counter >= len(self.games): return
         self.current_game = self.games[self.next_game_counter]
         self.next_game_counter += 1
-        blue_box, red_box = self.current_game.score_boxes()
-        self.score.set_boxes(blue_box, red_box)
+        blue_score_box, red_score_box = self.current_game.score_boxes()
+        self.score.set_boxes(blue_score_box, red_score_box)
         print("New game:", self.current_game.name)
 
     def determine_winner(self, img: MatLike) -> PlayerColor | None:
         old_blue, old_red = self.score.values()
-        self.score.extract(img)
+        self.score.read_from_frame(img)
         new_blue, new_red = self.score.values()
 
         round_winner: PlayerColor
@@ -105,44 +105,51 @@ class Episode:
     def process_frame(self, img: MatLike, frame_pos_msec: float):
         game = self.current_game
 
-        ## check is score for the game is in frame
+        # if isinstance(game, GameSpojnice):
+        #     cv.imshow("description", game.description_box.crop(img))
+        #     for i, box in enumerate(game.left_column_boxes):
+        #         cv.imshow(f"left_frame_{i}", box.crop(img))
+        #     for i, box in enumerate(game.right_column_boxes):
+        #         cv.imshow(f"right_{i}", box.crop(img))
+        # return
+
         if self.score.in_frame(img):
-            active_round = game.current_round()
-            # print("IS BOARD CLEARED:", game.is_board_cleared(img))
-            # active_round.start(frame_pos_msec, self.score.values())
+            round = game.round()
+            round.start(frame_pos_msec, self.score.values())
 
-            if game.is_board_cleared(img) and active_round.game_data:
-                game.advance_round()
-                active_round = game.current_round()
-                active_round.start(frame_pos_msec, self.score.values())
-                print("ACTIVE ROUND", active_round)
+            if not game.is_game_end_frame(img): 
+                if round.finished():
+                    game.advance_round()
+                    game.round().start(frame_pos_msec, self.score.values())
+                    print("round finished, advencing next round")
+                return
 
-            if game.round_ended(img):
-                round_winner = self.determine_winner(img)
-                if round_winner is None: return
+            if round.finished(): return
 
-                game.extract(img)
-                serialized = game.serialize()
+            round_winner = self.determine_winner(img)
+            if round_winner is None: return
 
-                game.current_round().finish(
-                    winner=round_winner, 
-                    game_data=serialized,
-                    end_score=self.score.values(), 
-                    end_ms=frame_pos_msec, 
-                )
+            game.read_from_frame(img)
+            serialized = game.serialize()
+            round.finish(
+                winner=round_winner, 
+                game_data=serialized,
+                end_score=self.score.values(), 
+                end_ms=frame_pos_msec, 
+            )
 
-                print("ended round", serialized)
+            print("ended round", round)
 
-                if game.ended():
-                    data = game.collect()
-                    print("ended game", data)
-                    self.advance_game()
+            if game.ended():
+                data = game.collect()
+                print("FINAL GAME", data)
+                self.advance_game()
 
     def process(self):
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
 
-        # cap.set(cv.CAP_PROP_POS_MSEC, (5* 60 + 20) * 1000)
+        cap.set(cv.CAP_PROP_POS_MSEC, (13 * 60 + 48) * 1000)
 
         print(f"\n===== {self.filepath} =====")
 
@@ -168,7 +175,7 @@ class Episode:
                 ok, img = cap.retrieve()
                 assert ok, "assert: must retrieve the frame"
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-                imshow("main image", img)
+                imshow("frame", img)
                 cv.setMouseCallback("frame", handle_mouse_event, param=img)
 
             frame_iterated += 1

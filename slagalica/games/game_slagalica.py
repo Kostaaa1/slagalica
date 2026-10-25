@@ -13,8 +13,8 @@ class GameSlagalica(BaseGame):
     imreader: ImageReader
     player_answer_box = BoxPos(min_x=64, max_x=790, min_y=340, max_y=374)
     host_answer_box = BoxPos(min_x=64, max_x=790, min_y=390, max_y=424)
-    _blue_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=260)
-    _red_box = BoxPos(min_x=474, max_x=572, min_y=220, max_y=260)
+    _blue_score_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=260)
+    _red_score_box = BoxPos(min_x=474, max_x=572, min_y=220, max_y=260)
     host_answer: str | None = None
     player_answer: str | None = None
     letters: list[str] | None = None
@@ -36,19 +36,17 @@ class GameSlagalica(BaseGame):
     def player_answered(self, img: MatLike) -> bool:
         return self.player_answer_box_white_px_share(img) > 0.0
 
-    def is_board_cleared(self, img: MatLike) -> bool:
-        return self.player_answer_box_white_px_share(img) == 0
-
+    # Interface
     def score_boxes(self):
-        return self._blue_box, self._red_box
+        return self._blue_score_box, self._red_score_box
 
     def detect_board(self, img: MatLike) -> bool:
         return True
 
-    def round_ended(self, img: MatLike) -> bool:
+    def is_game_end_frame(self, img: MatLike) -> bool:
         return self.player_answered(img) and self.host_answered(img)
 
-    def extract(self, img: MatLike):
+    def read_from_frame(self, img: MatLike):
         host = self.host_answer_box.crop(img)
         player = self.player_answer_box.crop(img)
         self.host_answer = self.imreader.read_line(host)
