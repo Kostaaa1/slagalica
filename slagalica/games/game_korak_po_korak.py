@@ -53,7 +53,6 @@ class GameKorakPoKorak(BaseGame):
     name = "Korak po korak"
     clues: list[str] = field(default_factory=list[str])
 
-    # checks the HSV value of background color change of answer box. if answer is present the value exceeds the thresh
     def detect_text_in_answer_box(self, img: MatLike) -> bool:
         ANSWER_BOX_VALUE_THRESH = 180
         cropped = self.answer_box.crop(img)
@@ -63,8 +62,7 @@ class GameKorakPoKorak(BaseGame):
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 
-    # TODO: add detection if the game ended
-    def is_game_end_frame(self, img: MatLike) -> bool:
+    def is_round_end_frame(self, img: MatLike) -> bool:
         ended = self.detect_text_in_answer_box(img) and self.clue_box.detect_text_in_clue_boxes(img)
         return ended
 

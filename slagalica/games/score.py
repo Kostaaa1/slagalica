@@ -1,14 +1,9 @@
 from dataclasses import dataclass
-import cv2 as cv, numpy as np
+import cv2 as cv
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
 from cv2.typing import MatLike
-
-BLUE_SCORE_HSV_RANGE = [np.array([90, 120, 120]), np.array([110, 255, 255])]
-RED_SCORE_LOW_HSV_RANGE = [np.array([0, 120, 120]), np.array([10, 255, 255])]
-RED_SCORE_HIGH_HSV_RANGE = [np.array([170, 120, 120]), np.array([179, 255, 255])]
-BLUE_SHARE_THRESHOLD = 0.35
-RED_SHARE_THRESHOLD = 0.35
+from .vars import RED_SHARE_THRESHOLD, BLUE_SHARE_THRESHOLD, RED_SCORE_LOW_HSV_RANGE,RED_SCORE_HIGH_HSV_RANGE, BLUE_SCORE_HSV_RANGE
 
 @dataclass
 class Score:

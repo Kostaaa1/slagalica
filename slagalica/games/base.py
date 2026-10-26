@@ -7,7 +7,7 @@ from ..geometry import BoxPos
 class GameInterface(Protocol):
     def detect_board(self, img: MatLike) -> (bool): ...
     def score_boxes(self) -> tuple[BoxPos, BoxPos]: ...
-    def is_game_end_frame(self, img: MatLike) -> bool: ...
+    def is_round_end_frame(self, img: MatLike) -> bool: ...
     def read_from_frame(self, img: MatLike): ...
     def serialize(self) -> dict[str, Any]: ...
 
@@ -50,8 +50,11 @@ class Round():
             and self.winner is not None
         )
 
+    def started(self) -> bool:
+        return self.start_ms is not None and self.start_score is not None
+
     def start(self, start_ms: float, start_score: tuple[int, int]):
-        if self.start_ms is not None and self.start_score is not None: return
+        if self.started(): return;
         self.start_ms = start_ms
         self.start_score = start_score 
 
@@ -64,11 +67,13 @@ class Round():
 @dataclass(kw_only=True)
 class BaseGame(GameInterface):
     name: str = field(default="", init=False)
+    max_rounds: int = 2
     _round_id: int = 0
-    _rounds: list[Round] = field(default_factory=lambda: [
-        Round(),
-        Round(),
-    ])
+    _rounds: list[Round] = field(default_factory=list[Round])
+
+    def __post_init__(self):
+        for _ in range(self.max_rounds): self._rounds.append(Round())
+        print(self.name, len(self._rounds), self.max_rounds)
 
     def round(self) -> Round: 
         return self._rounds[self._round_id]
@@ -77,8 +82,8 @@ class BaseGame(GameInterface):
         return all(r.finished() for r in self._rounds)
 
     def advance_round(self):
-        if self._round_id is 0: self._round_id = 1
-        # else: raise ValueError("Valueerror: shouldn't reach the point")
+        if self._round_id + 1 >= len(self._rounds): return
+        self._round_id +=  1
 
     def collect(self) -> dict[str, dict[str, Any]]:
         return {

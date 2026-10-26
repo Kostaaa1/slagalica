@@ -3,15 +3,33 @@ from cv2.typing import MatLike
 from pathlib import Path
 from dataclasses import dataclass, field
 from ..utils.util import imshow
+from typing import Any
 
 # tesseract only outputs these chars for srp reads (uppercase serbian cyrillic, digits, space, punctuation used in clues)
 # space must be included, otherwise tesseract glues words together
 SRP_WHITELIST = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ0123456789 .,?!:;\"'()-„“”…"
 SRP_WHITELIST_CONFIG = f"-c tessedit_char_whitelist={shlex.quote(SRP_WHITELIST)}"
+CYR_TO_LAT = {
+    "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Ђ": "Đ", "Е": "E", "Ж": "Ž",
+    "З": "Z", "И": "I", "Ј": "J", "К": "K", "Л": "L", "Љ": "LJ", "М": "M", "Н": "N",
+    "Њ": "NJ", "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T", "Ћ": "Ć", "У": "U",
+    "Ф": "F", "Х": "H", "Ц": "C", "Ч": "Č", "Џ": "DŽ", "Ш": "Š",
+}
+# CYR_TO_LAT |= {k.lower(): v.lower() for k, v in CYR_TO_LAT.items()}
 
 @dataclass
 class PytesseractReader:
     debug_mode: bool 
+    convert_to_lat: bool = True
+
+    def crl_to_lat(self, word: str) -> str:
+        out: list[str] = []
+        for ch in word:
+            lat = CYR_TO_LAT.get(ch)
+            if lat: out.append(lat)
+            else: out.append(ch)
+
+        return "".join(out)
 
     # for white text on a colored background (e.g. korak po korak answer box on light blue).
     # gray + otsu fails there because the background is as bright as the text, but only white
@@ -25,59 +43,86 @@ class PytesseractReader:
         print("reading from frame",)
         return img
 
-    def normalize_pyesseract_text(self, text: str) -> str:
+    def normalize_tesseract_data(self, text: str) -> str:
         return re.sub(r"[\x00-\x1f\x7f]", "", text).strip()
-
-    # def normalize_pyesseract_text(self, text: str) -> str:
-    #     return re.sub(r"[\x00-\x1f\x7f]", "", text).strip()
 
     def read_decimal(self, img: MatLike, normalize: bool = True) -> int:
         if normalize: img = self.normalize(img)
-        str = pytesseract.image_to_string(
+        s = pytesseract.image_to_string(
             image=img,
             lang="eng",
             config="--psm 6 -c tessedit_char_whitelist=0123456789",
             timeout=5,
         )
-        return int(self.normalize_pyesseract_text(str))
+        return int(self.normalize_tesseract_data(s))
 
     def read_math_expression(self, img: MatLike, normalize: bool = True) -> str:
         if normalize: img = self.normalize(img)
-        str = pytesseract.image_to_string(
+        s = pytesseract.image_to_string(
             image=img,
             lang="eng",
             config="--psm 6 -c tessedit_char_whitelist=0123456789/*+-()=",
             timeout=5,
         )
-        return self.normalize_pyesseract_text(str)
+        return self.normalize_tesseract_data(s)
 
-    def read_char(self, img: MatLike, normalize: bool = True) -> str:
-        if normalize: img = self.normalize(img)
-        str = pytesseract.image_to_string(
-            image=img, lang="srp", config=f"--psm 10 {SRP_WHITELIST_CONFIG}", timeout=5
-        )
-        return self.normalize_pyesseract_text(str)
+    def parse_tesseract_data(self, data: dict[str, list[Any]]) -> str:
+        letters = data["text"]
+        conf = data["conf"]
+
+        word: list[str] = []
+        nonconf: list[str] = []
+        for i, letter in enumerate(letters):
+            if conf[i] == -1: continue
+            if conf[i] >= 80: word.append(letter)
+            else: nonconf.append(letter)
+
+        if len(nonconf) > 0: 
+            print(f"Not confident about letters: {data}")
+
+        final = " ".join(word)
+        print("FINAL WORD FROM PARSING DATA", final)
+        return final
 
     def read_word(self, img: MatLike, normalize: bool = True) -> str:
         if normalize: img = self.normalize(img)
-        str = pytesseract.image_to_string(
-            image=img, lang="srp", config=f"--psm 8 {SRP_WHITELIST_CONFIG}", timeout=5
+        data = pytesseract.image_to_data(
+            image=img, 
+            lang="srp", 
+            config=f"--psm 8 {SRP_WHITELIST_CONFIG}", 
+            timeout=5,
+            output_type=pytesseract.Output.DICT,
         )
-        return self.normalize_pyesseract_text(str)
+        s = self.parse_tesseract_data(data)
+        s = self.normalize_tesseract_data(s)
+        if self.convert_to_lat: return self.crl_to_lat(s)
 
     def read_line(self, img: MatLike, normalize: bool = True) -> str:
         if normalize: img = self.normalize(img)
-        str = pytesseract.image_to_string(
-            image=img, lang="srp", config=f"--psm 7 {SRP_WHITELIST_CONFIG}", timeout=5
+        data = pytesseract.image_to_data(
+            image=img, 
+            lang="srp", 
+            config=f"--psm 6 {SRP_WHITELIST_CONFIG}", 
+            timeout=5,
+            output_type=pytesseract.Output.DICT,
         )
-        return self.normalize_pyesseract_text(str)
+        s = self.parse_tesseract_data(data)
+        s = self.normalize_tesseract_data(s)
+        if self.convert_to_lat: return self.crl_to_lat(s)
 
     def read_block(self, img: MatLike, normalize: bool = True) -> str:
         if normalize: img = self.normalize(img)
-        str = pytesseract.image_to_string(
-            image=img, lang="srp", config=f"--psm 6 {SRP_WHITELIST_CONFIG}", timeout=5
+
+        data = pytesseract.image_to_data(
+            image=img, 
+            lang="srp", 
+            config=f"--psm 6 {SRP_WHITELIST_CONFIG}", 
+            timeout=5,
+            output_type=pytesseract.Output.DICT,
         )
-        return self.normalize_pyesseract_text(str)
+        s = self.parse_tesseract_data(data)
+        s = self.normalize_tesseract_data(s)
+        if self.convert_to_lat: return self.crl_to_lat(s)
 
     # def prep_plain_text(self, img: MatLike, dark_v = 100, white_v = 150, max_sat = 90) -> MatLike:
     #     big = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_CUBIC)

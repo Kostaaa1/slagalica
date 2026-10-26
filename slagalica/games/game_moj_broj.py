@@ -1,12 +1,11 @@
-import cv2 as cv, numpy as np
-from ..geometry import BoxPos
-from ..ocr.reader import ImageReader
+import cv2 as cv
 from cv2.typing import MatLike
+from typing import Any
 from dataclasses import dataclass
 from .base import BaseGame
-from typing import Any
-
-YELLOW_TEXT_HSV_RANGE = (np.array([25, 80, 120]), np.array([40, 255, 255]))
+from .vars import YELLOW_TEXT_HSV_RANGE
+from ..geometry import BoxPos
+from ..ocr.reader import ImageReader
 
 @dataclass(kw_only=True)
 class GameMojBroj(BaseGame):
@@ -42,7 +41,7 @@ class GameMojBroj(BaseGame):
     def detect_host_answer(self, img: MatLike) -> bool:
         return self.host_answer_box_text_px_share(img) > 0.0
 
-    def is_game_end_frame(self, img: MatLike) -> bool:
+    def is_round_end_frame(self, img: MatLike) -> bool:
         return self.detect_host_answer(img)
 
     def detect_board(self, img: MatLike) -> bool:

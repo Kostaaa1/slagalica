@@ -44,8 +44,8 @@ class Episode:
             # GameMojBroj(imreader=self.imreader),
             # GameKorakPoKorak(imreader=self.imreader),
             # GameSkocko(imreader=self.imreader),
-            GameSpojnice(imreader=self.imreader),
-            # GameKoZnaZna(imreader=self.imreader),
+            # GameSpojnice(imreader=self.imreader),
+            GameKoZnaZna(imreader=self.imreader),
             # GameAsocijacije(imreader=self.imreader),
         ]
         self.score = Score(imreader=self.imreader)
@@ -92,45 +92,45 @@ class Episode:
         self.score.read_from_frame(img)
         new_blue, new_red = self.score.values()
 
-        round_winner: PlayerColor
-        if new_blue > old_blue:
-            round_winner = PlayerColor.COLOR_BLUE
-        elif new_red > old_red:
-            round_winner = PlayerColor.COLOR_RED
-        else:
-            return None
+        print("OLD SCORE:", old_blue, old_red)
+        print("NEW SCORE:", new_blue, new_red)
 
-        return round_winner
+        # round_winner: PlayerColor
+        # if new_blue > old_blue:
+        #     round_winner = PlayerColor.COLOR_BLUE
+        # elif new_red > old_red:
+        #     round_winner = PlayerColor.COLOR_RED
+        # else:  return None
+        # return round_winner
+
+        return PlayerColor.COLOR_BLUE
 
     def process_frame(self, img: MatLike, frame_pos_msec: float):
         game = self.current_game
-
-        # if isinstance(game, GameSpojnice):
-        #     cv.imshow("description", game.description_box.crop(img))
-        #     for i, box in enumerate(game.left_column_boxes):
-        #         cv.imshow(f"left_frame_{i}", box.crop(img))
-        #     for i, box in enumerate(game.right_column_boxes):
-        #         cv.imshow(f"right_{i}", box.crop(img))
-        # return
-
-        if self.score.in_frame(img):
+    
+        if self.score.in_frame(img) and game.detect_board(img):
             round = game.round()
-            round.start(frame_pos_msec, self.score.values())
 
-            if not game.is_game_end_frame(img): 
-                if round.finished():
+            if not round.started():
+                round.start(frame_pos_msec, self.score.values())
+
+            round_finished = round.finished()
+
+            if not game.is_round_end_frame(img): 
+                if round_finished:
                     game.advance_round()
                     game.round().start(frame_pos_msec, self.score.values())
                     print("round finished, advencing next round")
                 return
 
-            if round.finished(): return
+            if round_finished: return
 
             round_winner = self.determine_winner(img)
-            if round_winner is None: return
+            assert round_winner, "assert: should always be determined"
 
             game.read_from_frame(img)
             serialized = game.serialize()
+
             round.finish(
                 winner=round_winner, 
                 game_data=serialized,
@@ -138,7 +138,7 @@ class Episode:
                 end_ms=frame_pos_msec, 
             )
 
-            print("ended round", round)
+            print("round ended", round)
 
             if game.ended():
                 data = game.collect()
@@ -149,7 +149,7 @@ class Episode:
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
 
-        cap.set(cv.CAP_PROP_POS_MSEC, (13 * 60 + 48) * 1000)
+        cap.set(cv.CAP_PROP_POS_MSEC, (15 * 60 + 2) * 1000)
 
         print(f"\n===== {self.filepath} =====")
 

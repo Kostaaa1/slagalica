@@ -21,7 +21,7 @@ class GameSkocko(BaseGame):
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 
-    def is_game_end_frame(self, img: MatLike) -> bool:
+    def is_round_end_frame(self, img: MatLike) -> bool:
         return False
 
     def read_from_frame(self, img: MatLike):

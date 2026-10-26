@@ -44,7 +44,7 @@ class GameSpojnice(BaseGame):
     def detect_board(self, img: MatLike) -> bool:
         return True
 
-    def is_game_end_frame(self, img: MatLike) -> bool:
+    def is_round_end_frame(self, img: MatLike) -> bool:
         return False
 
     def read_from_frame(self, img: MatLike):
