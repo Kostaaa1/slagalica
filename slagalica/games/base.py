@@ -58,9 +58,9 @@ class Round():
         self.start_ms = start_ms
         self.start_score = start_score 
 
-    def finish(self, winner: PlayerColor, end_score: tuple[int, int], end_ms: float, game_data: Any):
-        self.end_ms = end_ms
+    def finish(self, winner: PlayerColor | None, end_score: tuple[int, int], end_ms: float, game_data: Any):
         self.winner = winner
+        self.end_ms = end_ms
         self.end_score = end_score
         self.game_data = game_data
 

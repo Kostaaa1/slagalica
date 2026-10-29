@@ -37,7 +37,7 @@ class GameKoZnaZna(BaseGame):
         return self.blue_score_box, self.red_score_box
 
     def is_round_end_frame(self, img: MatLike) -> bool:
-        return self.question_box_text_share(img) > 0.0 and self.answer_box_text_share(img) > 0
+        return self.question_box_text_share(img) > 0.0 and self.answer_box_text_share(img) > 0.0
 
     def read_from_frame(self, img: MatLike):
         return

@@ -1,12 +1,9 @@
-import cv2 as cv, pytesseract, re, shlex, numpy as np
+import cv2 as cv, pytesseract, re, shlex
 from cv2.typing import MatLike
-from pathlib import Path
-from dataclasses import dataclass, field
-from ..utils.util import imshow
+from dataclasses import dataclass
 from typing import Any
+from ..utils.util import imshow
 
-# tesseract only outputs these chars for srp reads (uppercase serbian cyrillic, digits, space, punctuation used in clues)
-# space must be included, otherwise tesseract glues words together
 SRP_WHITELIST = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ0123456789 .,?!:;\"'()-„“”…"
 SRP_WHITELIST_CONFIG = f"-c tessedit_char_whitelist={shlex.quote(SRP_WHITELIST)}"
 CYR_TO_LAT = {
@@ -15,7 +12,6 @@ CYR_TO_LAT = {
     "Њ": "NJ", "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T", "Ћ": "Ć", "У": "U",
     "Ф": "F", "Х": "H", "Ц": "C", "Ч": "Č", "Џ": "DŽ", "Ш": "Š",
 }
-# CYR_TO_LAT |= {k.lower(): v.lower() for k, v in CYR_TO_LAT.items()}
 
 @dataclass
 class PytesseractReader:
@@ -40,21 +36,20 @@ class PytesseractReader:
         _, img = cv.threshold(img, 200, 255, cv.THRESH_BINARY_INV)
         img = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_NEAREST)
         img = cv.copyMakeBorder(img, 20, 20, 20, 20, cv.BORDER_CONSTANT, value=255)
-        print("reading from frame",)
         return img
 
     def normalize_tesseract_data(self, text: str) -> str:
         return re.sub(r"[\x00-\x1f\x7f]", "", text).strip()
 
-    def read_decimal(self, img: MatLike, normalize: bool = True) -> int:
+    def read_decimal(self, img: MatLike, normalize: bool = True) -> str:
         if normalize: img = self.normalize(img)
         s = pytesseract.image_to_string(
             image=img,
             lang="eng",
-            config="--psm 6 -c tessedit_char_whitelist=0123456789",
+            config="--psm 6 -c tessedit_char_whitelist=0123456789+-",
             timeout=5,
         )
-        return int(self.normalize_tesseract_data(s))
+        return self.normalize_tesseract_data(s)
 
     def read_math_expression(self, img: MatLike, normalize: bool = True) -> str:
         if normalize: img = self.normalize(img)
