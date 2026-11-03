@@ -5,7 +5,7 @@ from ..ocr.reader import ImageReader
 from dataclasses import dataclass
 from typing import Any
 from .base import BaseGame
-from .vars import WHITE_PX_RANGE
+from .vars import WHITE_TEXT_PX_RANGE
 
 @dataclass(kw_only=True)
 class GameSlagalica(BaseGame):
@@ -16,17 +16,16 @@ class GameSlagalica(BaseGame):
     _red_score_box = BoxPos(min_x=474, max_x=572, min_y=220, max_y=260)
     host_answer: str | None = None
     player_answer: str | None = None
-    # letters: list[str] | None = None
     name = "Slagalica"
 
     def player_answer_box_white_px_share(self, img: MatLike) -> float:
         crop = self.player_answer_box.crop(img)
-        range = cv.inRange(crop, WHITE_PX_RANGE[0], WHITE_PX_RANGE[1])
+        range = cv.inRange(crop, WHITE_TEXT_PX_RANGE[0], WHITE_TEXT_PX_RANGE[1])
         return cv.countNonZero(range) / range.size
 
     def host_answer_box_white_px_share(self, img: MatLike) -> float:
         crop = self.host_answer_box.crop(img)
-        range = cv.inRange(crop, WHITE_PX_RANGE[0], WHITE_PX_RANGE[1])
+        range = cv.inRange(crop, WHITE_TEXT_PX_RANGE[0], WHITE_TEXT_PX_RANGE[1])
         return cv.countNonZero(range) / range.size
 
     def host_answered(self, img: MatLike) -> bool:

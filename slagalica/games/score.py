@@ -32,18 +32,25 @@ class Score:
         range = cv.bitwise_or(low_range, high_range) 
         return cv.countNonZero(range) / range.size
 
-    def values(self):  
-        return (self._blue, self._red)
-
-    def _update_score(self, current: int, new: str) -> int:
-        if new.startswith(("+", "-")): current += int(new)
-        return current
+    def values(self): return (self._blue, self._red)
 
     def _read_values(self, blue: MatLike, red: MatLike):
         blue_v = self.imreader.read_decimal(blue)
         red_v = self.imreader.read_decimal(red)
-        self._blue = self._update_score(self._blue, blue_v)
-        self._red = self._update_score(self._red, red_v)
+
+        print(red_v, blue_v)
+
+        if blue_v:
+            if blue_v.startswith(("+", "-")):
+                self._blue += int(blue_v)
+            else:
+                self._blue = int(blue_v)
+
+        if red_v:
+            if red_v.startswith(("+", "-")):
+                self._red += int(red_v)
+            else: 
+                self._red = int(red_v)
 
     def read_from_frame(self, img: MatLike):
         assert self._blue_score_box, "blue score box isn't set"
@@ -61,12 +68,10 @@ class Score:
         assert self._red_score_box, "red score box isn't set"
 
         blue_score_crop = self._blue_score_box.crop(img)
-        if not self.is_mostly_blue(blue_score_crop): 
-            return False
+        if not self.is_mostly_blue(blue_score_crop): return False
 
         red_score_crop = self._red_score_box.crop(img)
-        if not self.is_mostly_red(red_score_crop): 
-            return False
+        if not self.is_mostly_red(red_score_crop): return False
 
         if not self._init_read:
             self._init_read = True

@@ -9,7 +9,7 @@ class GameInterface(Protocol):
     def score_boxes(self) -> tuple[BoxPos, BoxPos]: ...
     def is_round_end_frame(self, img: MatLike) -> bool: ...
     def read_from_frame(self, img: MatLike): ...
-    def serialize(self) -> dict[str, Any]: ...
+    def serialize(self) -> Any: ...
 
 @dataclass
 class Round():
@@ -17,7 +17,6 @@ class Round():
     end_ms: float | None = None
     winner: PlayerColor | None = None
     game_data: Any | None = None
-    # answers the question who won the round
     start_score: tuple[int, int] | None = None
     end_score: tuple[int, int] | None = None
 
@@ -26,7 +25,6 @@ class Round():
         if (
             self.start_ms is None
             or self.end_ms is None
-            or self.winner is None
             or self.end_score is None
             or self.start_score is None
             or self.game_data is None
@@ -37,18 +35,14 @@ class Round():
             "start_ms": self.start_ms,
             "end_ms": self.end_ms,
             "winner": self.winner.name if self.winner else None,
-            "blue_score": self.end_score[0],
-            "end_score": list(self.end_score) if self.end_score else None,
             "start_score": list(self.start_score) if self.start_score else None,
+            "end_score": list(self.end_score) if self.end_score else None,
             "game_data": self.game_data,
+            # "blue_score": self.end_score[0],
         }
 
     def finished(self) -> bool:
-        return (
-            self.end_ms is not None
-            and self.end_score is not None
-            and self.winner is not None
-        )
+        return self.end_ms is not None and self.end_score is not None
 
     def started(self) -> bool:
         return self.start_ms is not None and self.start_score is not None
@@ -67,15 +61,15 @@ class Round():
 @dataclass(kw_only=True)
 class BaseGame(GameInterface):
     name: str = field(default="", init=False)
-    max_rounds: int = 2
+    total_rounds: int = 2
     _round_id: int = 0
     _rounds: list[Round] = field(default_factory=list[Round])
 
     def __post_init__(self):
-        for _ in range(self.max_rounds): self._rounds.append(Round())
-        print(self.name, len(self._rounds), self.max_rounds)
+        for _ in range(self.total_rounds): self._rounds.append(Round())
+        print(self.name, len(self._rounds), self.total_rounds)
 
-    def round(self) -> Round: 
+    def current_round(self) -> Round: 
         return self._rounds[self._round_id]
 
     def ended(self) -> bool: 

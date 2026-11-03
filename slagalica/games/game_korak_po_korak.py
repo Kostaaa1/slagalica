@@ -70,10 +70,9 @@ class GameKorakPoKorak(BaseGame):
         return True
 
     def read_from_frame(self, img: MatLike):
-        answer = self.imreader.normalize(self.answer_box.crop(img))
-        self.target_word = self.imreader.read_line(answer, normalize=False)
+        answer = self.imreader.transform_image(self.answer_box.crop(img))
+        self.target_word = self.imreader.read_line(answer, transform=False)
         self.clues = self.clue_box.read_clues(img, self.imreader)
-        (imshow("frame", clue.crop(img)) for clue in self.clue_box.boxes)
 
     def serialize(self) -> dict[str, Any]:
         return {

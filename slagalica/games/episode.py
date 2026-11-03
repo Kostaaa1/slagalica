@@ -2,8 +2,11 @@ import cv2 as cv
 from cv2.typing import MatLike
 from dataclasses import dataclass, field
 from pathlib import Path
-from ..games.base import BaseGame
+from ..games.base import BaseGame, Round
 from ..ocr.reader import ImageReader
+from .player import Player, PlayerColor, Host
+from ..utils.util import handle_mouse_event, imshow
+from .score import Score
 from .game_korak_po_korak import GameKorakPoKorak
 from .game_slagalica import GameSlagalica
 from .game_moj_broj import GameMojBroj
@@ -11,9 +14,6 @@ from .game_skocko import GameSkocko
 from .game_spojnice import GameSpojnice
 from .game_ko_zna_zna import GameKoZnaZna
 from .game_asocijacije import GameAsocijacije
-from .player import Player, PlayerColor, Host
-from ..utils.util import handle_mouse_event, imshow
-from .score import Score
 
 @dataclass
 class EpisodeData:
@@ -23,6 +23,9 @@ class EpisodeData:
     aired_at: str
     episode_duration_ms: int
     episode_name: str
+    host: Host = field(default_factory=Host)
+    blue_player: Player = field(default_factory=lambda: Player(color=PlayerColor.COLOR_BLUE))
+    red_player: Player = field(default_factory=lambda: Player(color=PlayerColor.COLOR_BLUE))
 
 @dataclass
 class Episode:
@@ -30,23 +33,20 @@ class Episode:
     imreader: ImageReader
     debug: bool = False 
     episode: EpisodeData | None = None
-    games: list[BaseGame] = field(init=False)
     current_game: BaseGame = field(init=False)
-    host: Host = field(default_factory=Host)
-    blue_player: Player = field(default_factory=lambda: Player(color=PlayerColor.COLOR_BLUE))
-    red_player: Player = field(default_factory=lambda: Player(color=PlayerColor.COLOR_BLUE))
-    score: Score = field(init=False)
     next_game_counter: int = 0
+    games: list[BaseGame] = field(init=False)
+    score: Score = field(init=False)
 
     def __post_init__(self): 
         self.games: list[BaseGame] = [
             # GameSlagalica(imreader=self.imreader),
-            # GameMojBroj(imreader=self.imreader),
+            GameMojBroj(imreader=self.imreader),
             # GameKorakPoKorak(imreader=self.imreader),
             # GameSkocko(imreader=self.imreader),
             # GameSpojnice(imreader=self.imreader),
             # GameKoZnaZna(imreader=self.imreader),
-            GameAsocijacije(imreader=self.imreader),
+            # GameAsocijacije(imreader=self.imreader),
         ]
         self.score = Score(imreader=self.imreader)
         self.advance_game()
@@ -56,6 +56,7 @@ class Episode:
 
         if self.episode is None and can_read:
             episode_name = self.filepath.name
+
             name_parts = episode_name.split(sep=" ")
             assert len(name_parts) >= 2, "Wrong file name"
 
@@ -69,15 +70,6 @@ class Episode:
                 episode_duration_ms=20 * 60 * 1000,
                 episode_name=episode_name
             )
-
-    # def parse_file_name(self, filename: str): 
-    #     return
-
-    # def read_host_name(self, img: MatLike):
-    #     if self.host.name is None and self.host.can_read_name(img):
-    #         name_box = self.host.name_box_frame(img)
-    #         hostname = self.imreader.read_line(name_box, normalize=False)
-    #         print("hostname", hostname)
 
     def advance_game(self):
         if self.next_game_counter >= len(self.games): return
@@ -101,11 +93,21 @@ class Episode:
 
         return round_winner
 
+    def end_round(self, img: MatLike, game: BaseGame, round: Round, frame_pos_msec: float):
+        round_winner = self.determine_winner(img)
+        game.read_from_frame(img)
+        round.finish(
+            winner=round_winner, 
+            game_data=game.serialize(),
+            end_score=self.score.values(), 
+            end_ms=frame_pos_msec, 
+        )
+
     def process_frame(self, img: MatLike, frame_pos_msec: float):
         game = self.current_game
 
-        if self.score.in_frame(img):
-            round = game.round()
+        if self.score.in_frame(img) and game.detect_board(img):
+            round = game.current_round()
 
             if not round.started():
                 round.start(frame_pos_msec, self.score.values())
@@ -114,34 +116,29 @@ class Episode:
 
             if not game.is_round_end_frame(img): 
                 if round_finished:
+                    print("Advencing round")
                     game.advance_round()
-                    game.round().start(frame_pos_msec, self.score.values())
+                    game.current_round().start(frame_pos_msec, self.score.values())
                     print("round finished, advencing next round")
                 return
 
             if round_finished: return
 
-            round_winner = self.determine_winner(img)
-            game.read_from_frame(img)
-            round.finish(
-                winner=round_winner, 
-                game_data=game.serialize(),
-                end_score=self.score.values(), 
-                end_ms=frame_pos_msec, 
-            )
-
-            print("round ended", round)
+            self.end_round(img, game, round, frame_pos_msec)
+            print("finishing round", round, round.finished())
 
             if game.ended():
-                data = game.collect()
-                print("GAME DATA", data)
+                print("GAME DATA", game.collect())
+                # print("GAME DATA", json.dumps(game.collect(), indent=4))
                 self.advance_game()
 
     def process(self):
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
 
-        cap.set(cv.CAP_PROP_POS_MSEC, (16 * 60 + 40) * 1000)
+        cap.set(cv.CAP_PROP_POS_MSEC, (5 * 60 + 23) * 1000)
+        # cap.set(cv.CAP_PROP_POS_MSEC, (7 * 60 + 55) * 1000)
+        # cap.set(cv.CAP_PROP_POS_MSEC, (16 * 60 + 40) * 1000)
         # cap.set(cv.CAP_PROP_POS_MSEC, (18 * 60 + 40) * 1000)
 
         print(f"\n===== {self.filepath} =====")
@@ -168,8 +165,8 @@ class Episode:
                 ok, img = cap.retrieve()
                 assert ok, "assert: must retrieve the frame"
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-                imshow("frame", img)
-                cv.setMouseCallback("frame", handle_mouse_event, param=img)
+                # imshow("frame", img)
+                # cv.setMouseCallback("frame", handle_mouse_event, param=img)
 
             frame_iterated += 1
 

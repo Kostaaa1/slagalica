@@ -29,3 +29,23 @@ def get_white_px_share(img: MatLike) -> float:
     gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
     _, mask = cv.threshold(gray, 200, 255, cv.THRESH_BINARY)
     return cv.countNonZero(mask) / mask.size
+
+def normalize_question(q: str):
+    q = q.removesuffix("2").removesuffix(":").strip()
+    return q if q.endswith("?") else q + "?"
+
+CYR_TO_LAT = {
+    "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Ђ": "Đ", "Е": "E", "Ж": "Ž",
+    "З": "Z", "И": "I", "Ј": "J", "К": "K", "Л": "L", "Љ": "LJ", "М": "M", "Н": "N",
+    "Њ": "NJ", "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T", "Ћ": "Ć", "У": "U",
+    "Ф": "F", "Х": "H", "Ц": "C", "Ч": "Č", "Џ": "DŽ", "Ш": "Š",
+}
+
+def crl_to_lat(word: str) -> str:
+    out: list[str] = []
+    for ch in word:
+        lat = CYR_TO_LAT.get(ch)
+        if lat: out.append(lat)
+        else: out.append(ch)
+
+    return "".join(out)

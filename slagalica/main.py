@@ -21,7 +21,7 @@ def main():
         filepath = VIDEOS_DIR / f.name
         if args.filename and filepath != BASE_DIR / args.filename: continue
 
-        episode = Episode(filepath=filepath,imreader=imreader,debug=True)
+        episode = Episode(filepath=filepath, imreader=imreader, debug=True)
         episode.process()
 
 if __name__ == "__main__":
