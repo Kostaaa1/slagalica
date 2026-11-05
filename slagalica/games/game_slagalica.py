@@ -34,7 +34,6 @@ class GameSlagalica(BaseGame):
     def player_answered(self, img: MatLike) -> bool:
         return self.player_answer_box_white_px_share(img) > 0.0
 
-    # Interface
     def score_boxes(self):
         return self._blue_score_box, self._red_score_box
 
@@ -49,7 +48,6 @@ class GameSlagalica(BaseGame):
         player = self.player_answer_box.crop(img)
         self.host_answer = self.imreader.read_line(host)
         self.player_answer = self.imreader.read_line(player)
-        # self.letters = ["", "", "", ""]
 
     def serialize(self) -> dict[str, Any]:
         return {

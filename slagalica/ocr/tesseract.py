@@ -2,7 +2,8 @@ import cv2 as cv, pytesseract, re, shlex
 from cv2.typing import MatLike
 from dataclasses import dataclass
 from typing import Any
-from ..utils.util import crl_to_lat
+import numpy as np
+from ..games.vars import WHITE_TEXT_HSV_RANGE
 
 SRP_WHITELIST = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШабвгдђежзијклљмнњопрстћуфхцчџш0123456789 .,?!:;\"'()-„“”…–"
 SRP_WHITELIST_CONFIG = f"-c tessedit_char_whitelist={shlex.quote(SRP_WHITELIST)}"
@@ -10,68 +11,53 @@ SRP_WHITELIST_CONFIG = f"-c tessedit_char_whitelist={shlex.quote(SRP_WHITELIST)}
 @dataclass
 class PytesseractReader:
     debug_mode: bool 
-    convert_to_lat: bool = True
 
-    # TODO: should flag low confident words so we can revisit
-    def parse_tesseract_data(self, data: dict[str, list[Any]]) -> str:
+    ### TODO: should flag low confident words so we can revisit
+    def parse_tesseract_data(self, data: dict[str, list[Any]]) -> tuple[str, bool]:
         conf = data["conf"]
         letters: list[str] = []
 
-        needs_revisit: bool = False
+        low_conf: bool = False
         for i, letter in enumerate(data["text"]):
             if conf[i] == -1: continue
-            if conf[i] < 80: needs_revisit = True
+            if conf[i] < 80: low_conf = True
             letters.append(letter)
 
-        _ = needs_revisit
-        # if needs_revisit: print(f"Not confident about reading: {data}")
-
-        return " ".join(letters).upper()
+        return (" ".join(letters).upper(), low_conf)
 
     def normalize_tesseract_data(self, text: str) -> str:
         return re.sub(r"[\x00-\x1f\x7f]", "", text).strip()
 
-    # for white text on a colored background (e.g. korak po korak answer box on light blue).
-    # gray + otsu fails there because the background is as bright as the text, but only white
-    # is high in all 3 channels, so threshold the min channel instead
-    def transform_image(self, img: MatLike) -> MatLike:
-        # basically its just getting the min values across b,g,r channels, which results with dark background.
-        # since the text is white and has high values over b,g,r channels, it remains on the image
-        b, g, r = cv.split(img)
-        img = cv.min(cv.min(b, g), r)
-
-        _, img = cv.threshold(img, 160, 255, cv.THRESH_BINARY_INV)
-
-        # resize the image, double its size
-        img = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_NEAREST)
-        # add white padding for easier reading
+    ### for white px: we can avoid HSV by b,g,r channel manipulation - img = cv.min(cv.min(b, g), r)
+    def transform_image(self, img: MatLike, range: tuple[np.ndarray, np.ndarray] = WHITE_TEXT_HSV_RANGE, erode: bool = False):
+        img = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_CUBIC)
+        img = cv.cvtColor(img, cv.COLOR_BGR2HSV)
+        img = cv.inRange(img, range[0], range[1])
+        _, img = cv.threshold(img, 0, 255, cv.THRESH_BINARY_INV)
         img = cv.copyMakeBorder(img, 20, 20, 20, 20, cv.BORDER_CONSTANT, value=255)
-
-        # thicken dark pixels (text pixels)
-        kernel = cv.getStructuringElement(cv.MORPH_RECT, (2, 2))
+        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2, 2))
         img = cv.erode(img, kernel, iterations=1)
-
         return img
 
     def read_decimal(self, img: MatLike, transform: bool = True) -> str:
         if transform: img = self.transform_image(img)
-        s = pytesseract.image_to_string(
+        string = pytesseract.image_to_string(
             image=img,
             lang="eng",
             config="--psm 6 -c tessedit_char_whitelist=0123456789+-",
             timeout=5,
         )
-        return self.normalize_tesseract_data(s)
+        return self.normalize_tesseract_data(string)
 
     def read_math_expression(self, img: MatLike, transform: bool = True) -> str:
         if transform: img = self.transform_image(img)
-        s = pytesseract.image_to_string(
+        string = pytesseract.image_to_string(
             image=img,
             lang="eng",
             config="--psm 6 -c tessedit_char_whitelist=0123456789/*+-()=",
             timeout=5,
         )
-        return self.normalize_tesseract_data(s)
+        return self.normalize_tesseract_data(string)
 
     def read_word(self, img: MatLike, transform: bool = True) -> str:
         if transform: img = self.transform_image(img)
@@ -82,10 +68,9 @@ class PytesseractReader:
             timeout=5,
             output_type=pytesseract.Output.DICT,
         )
-        s = self.parse_tesseract_data(data)
-        s = self.normalize_tesseract_data(s)
-        if self.convert_to_lat: s = crl_to_lat(s)
-        return s
+        string, low_conf = self.parse_tesseract_data(data)
+        string = self.normalize_tesseract_data(string)
+        return string 
 
     def read_line(self, img: MatLike, transform: bool = True) -> str:
         if transform: img = self.transform_image(img)
@@ -96,14 +81,12 @@ class PytesseractReader:
             timeout=5,
             output_type=pytesseract.Output.DICT,
         )
-        s = self.parse_tesseract_data(data)
-        s = self.normalize_tesseract_data(s)
-        if self.convert_to_lat: s = crl_to_lat(s)
-        return s
+        string, low_conf = self.parse_tesseract_data(data)
+        string = self.normalize_tesseract_data(string)
+        return string 
 
     def read_block(self, img: MatLike, transform: bool = True) -> str:
         if transform: img = self.transform_image(img)
-
         data = pytesseract.image_to_data(
             image=img, 
             lang="srp", 
@@ -111,10 +94,9 @@ class PytesseractReader:
             timeout=5,
             output_type=pytesseract.Output.DICT,
         )
-        s = self.parse_tesseract_data(data)
-        s = self.normalize_tesseract_data(s)
-        if self.convert_to_lat: s = crl_to_lat(s)
-        return s
+        string, low_conf = self.parse_tesseract_data(data)
+        string = self.normalize_tesseract_data(string)
+        return string
 
     # def prep_plain_text(self, img: MatLike, dark_v = 100, white_v = 150, max_sat = 90) -> MatLike:
     #     big = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_CUBIC)

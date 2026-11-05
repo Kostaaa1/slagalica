@@ -41,9 +41,6 @@ class Round():
             # "blue_score": self.end_score[0],
         }
 
-    def finished(self) -> bool:
-        return self.end_ms is not None and self.end_score is not None
-
     def started(self) -> bool:
         return self.start_ms is not None and self.start_score is not None
 
@@ -52,11 +49,15 @@ class Round():
         self.start_ms = start_ms
         self.start_score = start_score 
 
-    def finish(self, winner: PlayerColor | None, end_score: tuple[int, int], end_ms: float, game_data: Any):
+    def set_game_data(self, game_data: Any): self.game_data = game_data
+
+    def end(self, winner: PlayerColor | None, end_score: tuple[int, int], end_ms: float):
         self.winner = winner
         self.end_ms = end_ms
         self.end_score = end_score
-        self.game_data = game_data
+
+    def ended(self) -> bool:
+        return self.end_ms is not None and self.end_score is not None
 
 @dataclass(kw_only=True)
 class BaseGame(GameInterface):
@@ -73,7 +74,7 @@ class BaseGame(GameInterface):
         return self._rounds[self._round_id]
 
     def ended(self) -> bool: 
-        return all(r.finished() for r in self._rounds)
+        return all(r.ended() and r.game_data for r in self._rounds)
 
     def advance_round(self):
         if self._round_id + 1 >= len(self._rounds): return

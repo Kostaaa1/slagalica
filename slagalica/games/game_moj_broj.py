@@ -3,10 +3,9 @@ from cv2.typing import MatLike
 from typing import Any
 from dataclasses import dataclass
 from .base import BaseGame
-from .vars import YELLOW_TEXT_HSV_RANGE
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
-import numpy as np
+from .vars import YELLOW_TEXT_HSV_RANGE
 
 @dataclass(kw_only=True)
 class GameMojBroj(BaseGame):
@@ -39,7 +38,6 @@ class GameMojBroj(BaseGame):
         crop = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
         range = cv.inRange(crop, YELLOW_TEXT_HSV_RANGE[0], YELLOW_TEXT_HSV_RANGE[1])
         share = cv.countNonZero(range) / range.size
-        print("SHARE HOST:", share)
         return share
 
     def detect_host_answer(self, img: MatLike) -> bool:
@@ -54,21 +52,9 @@ class GameMojBroj(BaseGame):
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 
-    def transform_img(self, img: MatLike):
-        crop = self.host_answer_box.crop(img)
-        crop = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
-        img = cv.inRange(crop, YELLOW_TEXT_HSV_RANGE[0], YELLOW_TEXT_HSV_RANGE[1])
-        _, img = cv.threshold(img, 0, 255, cv.THRESH_BINARY_INV)
-        img = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_NEAREST)
-        img = cv.copyMakeBorder(img, 20, 20, 20, 20, cv.BORDER_CONSTANT, value=255)
-        # kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2, 2))
-        # img = cv.erode(img, kernel, iterations=1)
-        return img
-
     def read_from_frame(self, img: MatLike):
-        # TODO: read other data: letters if needed
-        # TODO: host text is yellow, we need to normalize it differently
-        self.host_answer = self.imreader.read_math_expression(self.transform_img(img), transform=False)
+        transformed = self.imreader.transform_image(self.host_answer_box.crop(img), range=YELLOW_TEXT_HSV_RANGE)
+        self.host_answer = self.imreader.read_math_expression(transformed, transform=False)
         self.player_answer = self.imreader.read_math_expression(self.player_answer_box.crop(img))
 
     def serialize(self) -> dict[str, Any]:

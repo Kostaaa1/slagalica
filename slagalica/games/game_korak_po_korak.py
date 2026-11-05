@@ -45,13 +45,12 @@ class ClueBox:
 class GameKorakPoKorak(BaseGame):
     imreader: ImageReader
     clue_box: ClueBox = field(default_factory=ClueBox)
-    # y 402-436 leaves out the white box border at y=439, tesseract reads the border line as text
     answer_box = BoxPos(min_x=198, max_x=656, min_y=402, max_y=436)
     blue_score_box=BoxPos(min_x=80, max_x=161, min_y=400, max_y=436)
     red_score_box=BoxPos(min_x=688, max_x=770, min_y=400, max_y=436)
     target_word: str | None = None
-    name = "Korak po korak"
     clues: list[str] = field(default_factory=list[str])
+    name = "Korak po korak"
 
     def detect_text_in_answer_box(self, img: MatLike) -> bool:
         ANSWER_BOX_VALUE_THRESH = 180

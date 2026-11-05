@@ -1,17 +1,15 @@
 import cv2 as cv
 from ..geometry import BoxPos
 from ..ocr.reader import ImageReader
-from .score import Score
 from cv2.typing import MatLike
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from .base import BaseGame
-from .vars import WHITE_TEXT_PX_RANGE
 from ..utils.util import normalize_question
+from .vars import WHITE_TEXT_PX_RANGE
 
 @dataclass(kw_only=True)
 class GameKoZnaZna(BaseGame):
     imreader: ImageReader
-    score: Score = field(init=False)
     question_box = BoxPos(min_x=94, max_x=760, min_y=286, max_y=396)
     answer_box = BoxPos(min_x=94, max_x=760, min_y=398, max_y=431)
     blue_score_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=262)
