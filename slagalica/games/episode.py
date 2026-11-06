@@ -40,9 +40,9 @@ class Episode:
 
     def __post_init__(self): 
         self.games: list[BaseGame] = [
-            GameSlagalica(imreader=self.imreader),
-            GameMojBroj(imreader=self.imreader),
-            GameKorakPoKorak(imreader=self.imreader),
+            # GameSlagalica(imreader=self.imreader),
+            # GameMojBroj(imreader=self.imreader),
+            # GameKorakPoKorak(imreader=self.imreader),
             # GameSkocko(imreader=self.imreader),
             # GameSpojnice(imreader=self.imreader),
             GameKoZnaZna(imreader=self.imreader),
@@ -78,54 +78,65 @@ class Episode:
         self.score.set_boxes(blue_score_box, red_score_box)
         print("New game:", self.current_game.name)
 
-    def determine_winner(self) -> PlayerColor | None:
-        old_blue, old_red = self.score.values()
+    def determine_winner(self, old_blue: int, old_red: int) -> PlayerColor | None:
         new_blue, new_red = self.score.values()
-
         round_winner: PlayerColor
-        if new_blue > old_blue:
+
+        if new_blue > old_blue or new_red < old_red:
             round_winner = PlayerColor.COLOR_BLUE
-        elif new_red > old_red:
+        elif new_red > old_red or new_blue < old_blue:
             round_winner = PlayerColor.COLOR_RED
-        else: 
-            return None
+        else: return None
 
         return round_winner
 
     # TODO: determine winner, should read old values before reading new ones to determine the change in score
     def process_frame(self, img: MatLike, frame_pos_msec: float):
+        if not self.score.in_frame(img): return
+
         game = self.current_game
+
         round = game.current_round()
         if not round.started(): round.start(frame_pos_msec, self.score.values())
 
         round_end_frame_detected = game.is_round_end_frame(img)
 
-        if round.game_data is None and round_end_frame_detected and self.score.in_frame(img):
+        if round.game_data is None and round_end_frame_detected:
             game.read_from_frame(img)
             round.set_game_data(game.serialize())
-            print("detected end frame: reading it and setting data for the round:", round.game_data)
+            print("DETECTED END FRAME: reading it and setting data for the round:", round.game_data)
 
-        if round.game_data and not round_end_frame_detected and self.score.read_from_frame(img):
+        if round.game_data and not round_end_frame_detected:
+            old_blue, old_red = self.score.values()
+            self.score.read_from_frame(img)
+
+            # if not round.ended() and :
+            #     print("ENDING ROUND: ", game.round_no())
+
             round.end(
                 end_ms=frame_pos_msec, 
                 end_score=self.score.values(), 
-                winner=self.determine_winner(),
+                winner=self.determine_winner(old_blue, old_red),
             )
-
-            print("ADVENCING ROUND: round has set data and end frame is not present (switched to different round): ", round)
+            print("ENDING AND ADVENCING: round has set data and end frame is not present (switched to different round): ", game.round_no())
             game.advance_round()
 
-            if game.ended(): 
-                print("GAME ENDED:", game)
-                print("GAME ENDED:", game.collect())
-                self.advance_game()
+        if game.ended(): 
+            print("GAME ENDED:", game.collect())
+            self.advance_game()
+        else:
+            print("GAME DID NOT END", game)
+            print("\n")
 
     def process(self):
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
 
-        # 20.8.2026.
         print(f"\n===== {self.filepath} =====")
+
+        # 20.8.2026
+        # cap.set(cv.CAP_PROP_POS_MSEC, ((13 * 60) + 10) * 1000)
+        cap.set(cv.CAP_PROP_POS_MSEC, ((17 * 60) + 36) * 1000)
 
         frame_count = cap.get(cv.CAP_PROP_FRAME_COUNT)
         fps = cap.get(cv.CAP_PROP_FPS)
@@ -149,8 +160,8 @@ class Episode:
                 ok, img = cap.retrieve()
                 assert ok, "assert: must retrieve the frame"
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-                # imshow("frame", img)
-                # cv.setMouseCallback("frame", handle_mouse_event, param=img)
+                imshow("frame", img)
+                cv.setMouseCallback("frame", handle_mouse_event, param=img)
 
             frame_iterated += 1
 

@@ -36,5 +36,5 @@ class GameSkocko(BaseGame):
 
     def serialize(self) -> dict[str, Any]:
         return {
-            "combination": {}
+            "combination": {"some combination"}
         }
