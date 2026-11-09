@@ -51,9 +51,6 @@ class GameSlagalica(BaseGame):
     def score_boxes(self):
         return self._blue_score_box, self._red_score_box
 
-    def detect_board(self, img: MatLike) -> bool:
-        return True
-
     def is_round_end_frame(self, img: MatLike) -> bool:
         return self.player_answered(img) and self.host_answered(img)
 

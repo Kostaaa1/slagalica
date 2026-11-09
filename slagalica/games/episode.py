@@ -105,8 +105,7 @@ class Episode:
         score_in_frame = self.score.in_frame(img)
 
         old_blue, old_red = self.score.values()
-        if score_in_frame:
-            self.score.read_from_frame(img)
+        if score_in_frame: self.score.read_from_frame(img)
 
         if score_in_frame and round.game_data is None and game.is_round_end_frame(img):
             game.read_from_frame(img)
@@ -115,13 +114,14 @@ class Episode:
             return
 
          # we can end round when score is read or we have data for the game and the round_end_frame is not detected?
-        if round.game_data and (not game.is_round_end_frame(img) or not score_in_frame):
+        if round.game_data and (not score_in_frame or not game.is_round_end_frame(img)):
             round.end(
                 end_ms=frame_pos_msec, 
                 end_score=self.score.values(), 
                 winner=self.determine_winner(old_blue, old_red),
             )
             print("ENDED ROUND:", round)
+            game.cleanup()
             game.advance_round()
 
         if game.ended(): 

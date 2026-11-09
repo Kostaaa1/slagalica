@@ -133,9 +133,6 @@ class GameAsocijacije(BaseGame):
 
         return True
 
-    def detect_board(self, img: MatLike) -> bool:
-        return True
-
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 

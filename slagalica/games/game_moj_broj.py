@@ -46,9 +46,6 @@ class GameMojBroj(BaseGame):
     def is_round_end_frame(self, img: MatLike) -> bool:
         return self.detect_host_answer(img)
 
-    def detect_board(self, img: MatLike) -> bool:
-        return True
-
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 

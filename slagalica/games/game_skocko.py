@@ -18,9 +18,6 @@ class GameSkocko(BaseGame):
        BoxPos(min_x=97, max_x=137, min_y=403, max_y=433),
     ]
 
-    def detect_board(self, img: MatLike) -> bool:
-        return True
-
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 

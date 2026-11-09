@@ -27,9 +27,6 @@ class GameKoZnaZna(BaseGame):
         range = cv.inRange(crop, WHITE_TEXT_PX_RANGE[0], WHITE_TEXT_PX_RANGE[1])
         return cv.countNonZero(range) / range.size
 
-    def detect_board(self, img: MatLike) -> bool:
-        return True
-
     def score_boxes(self):
         return self.blue_score_box, self.red_score_box
 

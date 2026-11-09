@@ -47,11 +47,7 @@ class GameSpojnice(BaseGame):
     _read_values: bool = False
     _total_rows = 10
 
-    def score_boxes(self):
-        return self.blue_score_box, self.red_score_box
-
-    def detect_board(self, img: MatLike) -> bool:
-        return True
+    def score_boxes(self): return self.blue_score_box, self.red_score_box
 
     def read_words(self, img: MatLike):
         self.description_box.word = self.imreader.read_line(self.description_box.box.crop(img))
@@ -90,6 +86,16 @@ class GameSpojnice(BaseGame):
     #  assertions
     def read_from_frame(self, img: MatLike):
         return
+
+    def cleanup(self):
+        self.description_box.word = None
+        self._read_values = False
+        for i in range(self._total_rows):
+            self.right_column_boxes[i].word = None
+            self.right_column_boxes[i].pair = None
+            self.left_column_boxes[i].word = None
+            self.left_column_boxes[i].pair = None
+        return 
 
     def serialize(self) -> dict[str, Any]:
         pairs: list[list[str]] = []

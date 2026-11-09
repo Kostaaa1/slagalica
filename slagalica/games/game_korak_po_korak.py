@@ -65,9 +65,6 @@ class GameKorakPoKorak(BaseGame):
         ended = self.detect_text_in_answer_box(img) and self.clue_box.detect_text_in_clue_boxes(img)
         return ended
 
-    def detect_board(self, img: MatLike) -> bool:
-        return True
-
     def read_from_frame(self, img: MatLike):
         answer = self.imreader.transform_image(self.answer_box.crop(img))
         self.target_word = self.imreader.read_line(answer, transform=False)
