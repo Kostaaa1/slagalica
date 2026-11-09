@@ -4,6 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 import numpy as np
 from ..games.vars import WHITE_TEXT_HSV_RANGE
+import sys
+from ..utils.util import imshow
+
+np.set_printoptions(threshold=sys.maxsize)
 
 SRP_WHITELIST = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШабвгдђежзијклљмнњопрстћуфхцчџш0123456789 .,?!:;\"'()-„“”…–"
 SRP_WHITELIST_CONFIG = f"-c tessedit_char_whitelist={shlex.quote(SRP_WHITELIST)}"
@@ -28,15 +32,36 @@ class PytesseractReader:
     def normalize_tesseract_data(self, text: str) -> str:
         return re.sub(r"[\x00-\x1f\x7f]", "", text).strip()
 
-    ### for white px: we can avoid HSV by b,g,r channel manipulation - img = cv.min(cv.min(b, g), r)
-    def transform_image(self, img: MatLike, range: tuple[np.ndarray, np.ndarray] = WHITE_TEXT_HSV_RANGE, erode: bool = False):
-        img = cv.resize(img, None, fx=2, fy=2, interpolation=cv.INTER_CUBIC)
-        img = cv.cvtColor(img, cv.COLOR_BGR2HSV)
-        img = cv.inRange(img, range[0], range[1])
+    def compute_target_scale(self, img: MatLike) -> float:
+        num_labels, _, stats, _ = cv.connectedComponentsWithStats(img, connectivity=8)
+
+        min_h, min_area = 6, 8
+        px_ceil = 36
+        heights: list[int] = []
+
+        for i in range(1, num_labels):
+            height = stats[i, cv.CC_STAT_HEIGHT]
+            area = stats[i, cv.CC_STAT_AREA]
+            if height > min_h and area > min_area:
+                heights.append(height)
+
+        scale = px_ceil / np.median(heights)
+        return scale if scale > 1.0 else 1.0
+
+    def transform_image(self, img: MatLike, hsv_range: tuple[np.ndarray, np.ndarray] = WHITE_TEXT_HSV_RANGE, erode: bool = False):
+        hsv = cv.cvtColor(img, cv.COLOR_BGR2HSV)
+        mask = cv.inRange(hsv, hsv_range[0], hsv_range[1])
+        scale = self.compute_target_scale(mask)
+
+        img = cv.resize(hsv, None, fx=scale, fy=scale, interpolation=cv.INTER_CUBIC)
+        img = cv.inRange(img, hsv_range[0], hsv_range[1])
         _, img = cv.threshold(img, 0, 255, cv.THRESH_BINARY_INV)
         img = cv.copyMakeBorder(img, 20, 20, 20, 20, cv.BORDER_CONSTANT, value=255)
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2, 2))
-        img = cv.erode(img, kernel, iterations=1)
+
+        if erode:
+            kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2, 2))
+            img = cv.erode(img, kernel, iterations=1)
+
         return img
 
     def read_decimal(self, img: MatLike, transform: bool = True) -> str:

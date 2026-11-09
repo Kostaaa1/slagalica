@@ -12,6 +12,20 @@ class GameSlagalica(BaseGame):
     imreader: ImageReader
     player_answer_box = BoxPos(min_x=64, max_x=790, min_y=340, max_y=374)
     host_answer_box = BoxPos(min_x=64, max_x=790, min_y=390, max_y=424)
+    letter_boxes = [
+        BoxPos(min_x=64, max_x=109, min_y=284, max_y=321),
+        BoxPos(min_x=126, max_x=171, min_y=284, max_y=321),
+        BoxPos(min_x=188, max_x=233, min_y=284, max_y=321),
+        BoxPos(min_x=250, max_x=295, min_y=284, max_y=321),
+        BoxPos(min_x=312, max_x=357, min_y=284, max_y=321),
+        BoxPos(min_x=374, max_x=419, min_y=284, max_y=321),
+        BoxPos(min_x=436, max_x=481, min_y=284, max_y=321),
+        BoxPos(min_x=498, max_x=543, min_y=284, max_y=321),
+        BoxPos(min_x=560, max_x=605, min_y=284, max_y=321),
+        BoxPos(min_x=622, max_x=667, min_y=284, max_y=321),
+        BoxPos(min_x=684, max_x=729, min_y=284, max_y=321),
+        BoxPos(min_x=746, max_x=791, min_y=284, max_y=321),
+    ]
     _blue_score_box = BoxPos(min_x=280, max_x=380, min_y=220, max_y=260)
     _red_score_box = BoxPos(min_x=474, max_x=572, min_y=220, max_y=260)
     host_answer: str | None = None

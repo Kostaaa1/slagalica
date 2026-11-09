@@ -13,7 +13,8 @@ from .game_skocko import GameSkocko
 from .game_spojnice import GameSpojnice
 from .game_ko_zna_zna import GameKoZnaZna
 from .game_asocijacije import GameAsocijacije
-from ..utils.util import imshow, handle_mouse_event
+from ..utils.util import imshow
+from .scoreboard import Scoreboard
 
 @dataclass
 class EpisodeData:
@@ -37,6 +38,7 @@ class Episode:
     next_game_counter: int = 0
     games: list[BaseGame] = field(init=False)
     score: Score = field(init=False)
+    scoreboard: Scoreboard = field(init=False)
 
     def __post_init__(self): 
         self.games: list[BaseGame] = [
@@ -44,11 +46,12 @@ class Episode:
             # GameMojBroj(imreader=self.imreader),
             # GameKorakPoKorak(imreader=self.imreader),
             # GameSkocko(imreader=self.imreader),
-            # GameSpojnice(imreader=self.imreader),
-            GameKoZnaZna(imreader=self.imreader),
-            GameAsocijacije(imreader=self.imreader),
+            GameSpojnice(imreader=self.imreader),
+            # GameKoZnaZna(imreader=self.imreader),
+            # GameAsocijacije(imreader=self.imreader),
         ]
         self.score = Score(imreader=self.imreader)
+        self.scoreboard = Scoreboard(imreader=self.imreader)
         self.advance_game()
 
     def set_episode_data(self, img: MatLike): 
@@ -76,7 +79,7 @@ class Episode:
         self.next_game_counter += 1
         blue_score_box, red_score_box = self.current_game.score_boxes()
         self.score.set_boxes(blue_score_box, red_score_box)
-        print("New game:", self.current_game.name)
+        print("===== NEW GAME =====", self.current_game.name)
 
     def determine_winner(self, old_blue: int, old_red: int) -> PlayerColor | None:
         new_blue, new_red = self.score.values()
@@ -92,51 +95,50 @@ class Episode:
 
     # TODO: determine winner, should read old values before reading new ones to determine the change in score
     def process_frame(self, img: MatLike, frame_pos_msec: float):
-        if not self.score.in_frame(img): return
-
         game = self.current_game
-
         round = game.current_round()
-        if not round.started(): round.start(frame_pos_msec, self.score.values())
 
-        round_end_frame_detected = game.is_round_end_frame(img)
+        if not round.started(): 
+            round.start(frame_pos_msec, self.score.values())
 
-        if round.game_data is None and round_end_frame_detected:
-            game.read_from_frame(img)
-            round.set_game_data(game.serialize())
-            print("DETECTED END FRAME: reading it and setting data for the round:", round.game_data)
+        # round_end_frame_detected = game.is_round_end_frame(img)
+        score_in_frame = self.score.in_frame(img)
 
-        if round.game_data and not round_end_frame_detected:
-            old_blue, old_red = self.score.values()
+        old_blue, old_red = self.score.values()
+        if score_in_frame:
             self.score.read_from_frame(img)
 
-            # if not round.ended() and :
-            #     print("ENDING ROUND: ", game.round_no())
+        if score_in_frame and round.game_data is None and game.is_round_end_frame(img):
+            game.read_from_frame(img)
+            round.set_game_data(game.serialize())
+            print("DETECTED END FRAME: reading it and setting data for the round:", round)
+            return
 
+         # we can end round when score is read or we have data for the game and the round_end_frame is not detected?
+        if round.game_data and (not game.is_round_end_frame(img) or not score_in_frame):
             round.end(
                 end_ms=frame_pos_msec, 
                 end_score=self.score.values(), 
                 winner=self.determine_winner(old_blue, old_red),
             )
-            print("ENDING AND ADVENCING: round has set data and end frame is not present (switched to different round): ", game.round_no())
+            print("ENDED ROUND:", round)
             game.advance_round()
 
         if game.ended(): 
             print("GAME ENDED:", game.collect())
             self.advance_game()
-        else:
-            print("GAME DID NOT END", game)
-            print("\n")
+
+    def ended(self): 
+        return all(game.ended() for game in self.games)
 
     def process(self):
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
 
-        print(f"\n===== {self.filepath} =====")
+        # cap.set(cv.CAP_PROP_POS_MSEC, ((2 * 60) + 30) * 1000)
+        cap.set(cv.CAP_PROP_POS_MSEC, ((14 * 60) + 27) * 1000)
 
-        # 20.8.2026
-        # cap.set(cv.CAP_PROP_POS_MSEC, ((13 * 60) + 10) * 1000)
-        cap.set(cv.CAP_PROP_POS_MSEC, ((17 * 60) + 36) * 1000)
+        print(f"\n===== {self.filepath} =====")
 
         frame_count = cap.get(cv.CAP_PROP_FRAME_COUNT)
         fps = cap.get(cv.CAP_PROP_FPS)
@@ -156,12 +158,20 @@ class Episode:
 
         frame_iterated = 0
         while cap.grab():
+            if self.ended(): 
+                print("episode ended")
+                # dump to sql
+                return
+
             if frame_iterated % frame_spread == 0:
                 ok, img = cap.retrieve()
                 assert ok, "assert: must retrieve the frame"
+
+                # self.scoreboard.read_from_frame(img)
+                # print("DATA:", self.scoreboard.serialize())
+
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-                imshow("frame", img)
-                cv.setMouseCallback("frame", handle_mouse_event, param=img)
+                imshow("main frame", img)
 
             frame_iterated += 1
 

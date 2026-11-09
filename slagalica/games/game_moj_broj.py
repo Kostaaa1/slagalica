@@ -53,7 +53,7 @@ class GameMojBroj(BaseGame):
         return self.blue_score_box, self.red_score_box
 
     def read_from_frame(self, img: MatLike):
-        transformed = self.imreader.transform_image(self.host_answer_box.crop(img), range=YELLOW_TEXT_HSV_RANGE)
+        transformed = self.imreader.transform_image(self.host_answer_box.crop(img), hsv_range=YELLOW_TEXT_HSV_RANGE)
         self.host_answer = self.imreader.read_math_expression(transformed, transform=False)
         self.player_answer = self.imreader.read_math_expression(self.player_answer_box.crop(img))
 

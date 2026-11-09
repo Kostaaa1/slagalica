@@ -13,6 +13,7 @@ class Score:
     _init_read: bool = False
     _blue: int = 0
     _red: int = 0
+    #### SHOULD WE READ AND MEMO ONLY FRAMS THAT DO NOT HAVE +, - (just pure numbers)?
     _memo_blue_box: MatLike | None = None
     _memo_red_box: MatLike | None = None
 
@@ -71,8 +72,7 @@ class Score:
         blue_v = self.imreader.read_decimal(blue)
         red_v = self.imreader.read_decimal(red)
 
-        print(f"READ SCORE: blue={blue_v} red={red_v}")
-
+        print(f"SCORE: read: blue={blue_v} red={red_v}")
         read = False
 
         if blue_v:
@@ -95,6 +95,7 @@ class Score:
         #     self._memo_blue_box = blue
         #     self._memo_red_box = red
         #     return True
+
         # return False
 
     def read_from_frame(self, img: MatLike) -> bool:
@@ -102,8 +103,9 @@ class Score:
         assert self._red_box, "red score box isn't set"
 
         if not self.has_changed(img): 
-            print("SCORE DID NOT CHANGE, SKIP READING VALUES FROM IMAGE")
+            # print("SCORE: not changed, skip reading")
             return False
+
         return self._read_values(self._blue_box.crop(img), self._red_box.crop(img))
 
     def is_mostly_blue(self, cropped: MatLike) -> bool:

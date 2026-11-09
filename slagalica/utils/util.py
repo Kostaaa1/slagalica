@@ -17,6 +17,7 @@ def handle_mouse_event(event: int, x: int, y: int, flags: int, param: Any | None
 
 def imshow(winname: str, img: MatLike):
     cv.imshow(winname, img)
+    cv.setMouseCallback(winname, handle_mouse_event, param=img)
     if cv.waitKey(0) & 0xFF == 27: exit();
 
 def is_mostly_white(img: MatLike) -> bool:

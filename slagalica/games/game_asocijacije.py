@@ -15,16 +15,16 @@ def _load_game_assets() -> tuple[MatLike, MatLike, MatLike, MatLike, MatLike]:
     img = cv.imread("assets/???.png")
     assert img is not None, "Failed to load question mark template"
 
-    letter_a_img = cv.imread("assets/letter_a.png")
+    letter_a_img = cv.imread("assets/A.png")
     assert letter_a_img is not None, "Failed to load question mark template"
 
-    letter_b_img = cv.imread("assets/letter_b.png")
+    letter_b_img = cv.imread("assets/B.png")
     assert letter_b_img is not None, "Failed to load question mark template"
 
-    letter_c_img = cv.imread("assets/letter_c.png")
+    letter_c_img = cv.imread("assets/V.png")
     assert letter_c_img is not None, "Failed to load question mark template"
 
-    letter_d_img = cv.imread("assets/letter_d.png")
+    letter_d_img = cv.imread("assets/G.png")
     assert letter_d_img is not None, "Failed to load question mark template"
 
     return (img, letter_a_img, letter_b_img, letter_c_img, letter_d_img)
@@ -39,7 +39,7 @@ _ASSET_LETTER_D = _ASOCIJACIJE_ASSETS[4]
 @dataclass
 class WordBox:
     box: BoxPos
-    label: str
+    label: str | None = None
     word: str | None = None
 
 @dataclass
