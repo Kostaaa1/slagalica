@@ -35,3 +35,5 @@ class GameSkocko(BaseGame):
         return {
             "combination": {"some combination"}
         }
+
+    def clear_state(self): return

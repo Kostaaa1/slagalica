@@ -75,3 +75,5 @@ class GameKorakPoKorak(BaseGame):
             "target_word": self.target_word,
             "clues": self.clues,
         }
+
+    def clear_state(self): return

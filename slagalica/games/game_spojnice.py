@@ -80,14 +80,14 @@ class GameSpojnice(BaseGame):
                         lw.pair = rw
                         pair_count += 1
 
-        print("PAIR COUNT CHECK", pair_count, pair_count == self._total_rows)
+        # print("PAIR COUNT CHECK", pair_count, pair_count == self._total_rows)
         return pair_count == self._total_rows
 
     #  assertions
     def read_from_frame(self, img: MatLike):
         return
 
-    def cleanup(self):
+    def clear_state(self):
         self.description_box.word = None
         self._read_values = False
         for i in range(self._total_rows):
@@ -108,3 +108,5 @@ class GameSpojnice(BaseGame):
             "description": self.description_box.word,
             "pairs": pairs
         }
+
+    def close(self): return

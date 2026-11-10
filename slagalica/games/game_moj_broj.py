@@ -63,3 +63,5 @@ class GameMojBroj(BaseGame):
                 "player": self.player_answer,
             }
         }
+    
+    def clear_state(self): return

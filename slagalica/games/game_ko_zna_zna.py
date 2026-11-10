@@ -39,4 +39,7 @@ class GameKoZnaZna(BaseGame):
             "answer": self.imreader.read_line(self.answer_box.crop(img)),
         }
 
-    def serialize(self): return self.data
+    def serialize(self): 
+        return self.data
+
+    def clear_state(self): return

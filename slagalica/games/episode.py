@@ -42,13 +42,13 @@ class Episode:
 
     def __post_init__(self): 
         self.games: list[BaseGame] = [
-            # GameSlagalica(imreader=self.imreader),
-            # GameMojBroj(imreader=self.imreader),
-            # GameKorakPoKorak(imreader=self.imreader),
-            # GameSkocko(imreader=self.imreader),
+            GameSlagalica(imreader=self.imreader),
+            GameMojBroj(imreader=self.imreader),
+            GameKorakPoKorak(imreader=self.imreader),
+            GameSkocko(imreader=self.imreader),
             GameSpojnice(imreader=self.imreader),
-            # GameKoZnaZna(imreader=self.imreader),
-            # GameAsocijacije(imreader=self.imreader),
+            GameKoZnaZna(imreader=self.imreader),
+            GameAsocijacije(imreader=self.imreader),
         ]
         self.score = Score(imreader=self.imreader)
         self.scoreboard = Scoreboard(imreader=self.imreader)
@@ -59,7 +59,6 @@ class Episode:
 
         if self.episode is None and can_read:
             episode_name = self.filepath.name
-
             name_parts = episode_name.split(sep=" ")
             assert len(name_parts) >= 2, "Wrong file name"
 
@@ -81,19 +80,6 @@ class Episode:
         self.score.set_boxes(blue_score_box, red_score_box)
         print("===== NEW GAME =====", self.current_game.name)
 
-    def determine_winner(self, old_blue: int, old_red: int) -> PlayerColor | None:
-        new_blue, new_red = self.score.values()
-        round_winner: PlayerColor
-
-        if new_blue > old_blue or new_red < old_red:
-            round_winner = PlayerColor.COLOR_BLUE
-        elif new_red > old_red or new_blue < old_blue:
-            round_winner = PlayerColor.COLOR_RED
-        else: return None
-
-        return round_winner
-
-    # TODO: determine winner, should read old values before reading new ones to determine the change in score
     def process_frame(self, img: MatLike, frame_pos_msec: float):
         game = self.current_game
         round = game.current_round()
@@ -101,10 +87,7 @@ class Episode:
         if not round.started(): 
             round.start(frame_pos_msec, self.score.values())
 
-        # round_end_frame_detected = game.is_round_end_frame(img)
         score_in_frame = self.score.in_frame(img)
-
-        old_blue, old_red = self.score.values()
         if score_in_frame: self.score.read_from_frame(img)
 
         if score_in_frame and round.game_data is None and game.is_round_end_frame(img):
@@ -113,15 +96,10 @@ class Episode:
             print("DETECTED END FRAME: reading it and setting data for the round:", round)
             return
 
-         # we can end round when score is read or we have data for the game and the round_end_frame is not detected?
         if round.game_data and (not score_in_frame or not game.is_round_end_frame(img)):
-            round.end(
-                end_ms=frame_pos_msec, 
-                end_score=self.score.values(), 
-                winner=self.determine_winner(old_blue, old_red),
-            )
+            round.end(end_ms=frame_pos_msec, end_score=self.score.values())
             print("ENDED ROUND:", round)
-            game.cleanup()
+            game.clear_state()
             game.advance_round()
 
         if game.ended(): 
@@ -134,9 +112,6 @@ class Episode:
     def process(self):
         cap = cv.VideoCapture(self.filepath)
         assert cap.isOpened(), f"Failed to open video capture for video file: {self.filepath}"
-
-        # cap.set(cv.CAP_PROP_POS_MSEC, ((2 * 60) + 30) * 1000)
-        cap.set(cv.CAP_PROP_POS_MSEC, ((14 * 60) + 27) * 1000)
 
         print(f"\n===== {self.filepath} =====")
 
@@ -160,7 +135,6 @@ class Episode:
         while cap.grab():
             if self.ended(): 
                 print("episode ended")
-                # dump to sql
                 return
 
             if frame_iterated % frame_spread == 0:
@@ -171,7 +145,7 @@ class Episode:
                 # print("DATA:", self.scoreboard.serialize())
 
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-                imshow("main frame", img)
+                # imshow("main frame", img)
 
             frame_iterated += 1
 

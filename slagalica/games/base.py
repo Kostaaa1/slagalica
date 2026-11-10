@@ -9,7 +9,7 @@ class GameInterface(Protocol):
     def is_round_end_frame(self, img: MatLike) -> bool: ...
     def read_from_frame(self, img: MatLike): ...
     def serialize(self) -> Any: ...
-    def cleanup(self): ...
+    def clear_state(self): ...
 
 @dataclass
 class Round():
@@ -51,10 +51,23 @@ class Round():
 
     def set_game_data(self, game_data: Any): self.game_data = game_data
 
-    def end(self, winner: PlayerColor | None, end_score: tuple[int, int], end_ms: float):
-        self.winner = winner
+    def determine_winner(self):
+        if self.start_score is None or self.end_score is None: return 
+
+        start_blue, start_red = self.start_score
+        end_blue, end_red = self.end_score
+
+        if end_blue < start_blue and end_red < start_red: return
+
+        if end_blue > start_blue or end_red < start_red:
+            self.winner = PlayerColor.COLOR_BLUE
+        elif end_red > start_red or end_blue < start_blue:
+            self.winner = PlayerColor.COLOR_RED
+
+    def end(self, end_score: tuple[int, int], end_ms: float):
         self.end_ms = end_ms
         self.end_score = end_score
+        self.determine_winner()
 
     def ended(self) -> bool:
         return self.end_ms is not None and self.end_score is not None

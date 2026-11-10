@@ -68,3 +68,5 @@ class GameSlagalica(BaseGame):
                 "host": self.host_answer,
             },
         }
+
+    def clear_state(self): return

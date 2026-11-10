@@ -169,3 +169,5 @@ class GameAsocijacije(BaseGame):
                 for col in self.answer.columns
             ],
         }
+
+    def clear_state(self): return

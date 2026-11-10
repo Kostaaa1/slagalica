@@ -50,8 +50,9 @@ class PytesseractReader:
 
     def transform_image(self, img: MatLike, hsv_range: tuple[np.ndarray, np.ndarray] = WHITE_TEXT_HSV_RANGE, erode: bool = False):
         hsv = cv.cvtColor(img, cv.COLOR_BGR2HSV)
-        mask = cv.inRange(hsv, hsv_range[0], hsv_range[1])
-        scale = self.compute_target_scale(mask)
+        # mask = cv.inRange(hsv, hsv_range[0], hsv_range[1])
+        # scale = self.compute_target_scale(mask)
+        scale = 2.0
 
         img = cv.resize(hsv, None, fx=scale, fy=scale, interpolation=cv.INTER_CUBIC)
         img = cv.inRange(img, hsv_range[0], hsv_range[1])
