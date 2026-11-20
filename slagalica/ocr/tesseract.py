@@ -24,7 +24,9 @@ class PytesseractReader:
         low_conf: bool = False
         for i, letter in enumerate(data["text"]):
             if conf[i] == -1: continue
-            if conf[i] < 80: low_conf = True
+            if conf[i] < 80: 
+                print("Low conf", data)
+                low_conf = True
             letters.append(letter)
 
         return (" ".join(letters).upper(), low_conf)
@@ -42,17 +44,16 @@ class PytesseractReader:
         for i in range(1, num_labels):
             height = stats[i, cv.CC_STAT_HEIGHT]
             area = stats[i, cv.CC_STAT_AREA]
-            if height > min_h and area > min_area:
-                heights.append(height)
+            if height > min_h and area > min_area: heights.append(height)
 
         scale = px_ceil / np.median(heights)
         return scale if scale > 1.0 else 1.0
 
     def transform_image(self, img: MatLike, hsv_range: tuple[np.ndarray, np.ndarray] = WHITE_TEXT_HSV_RANGE, erode: bool = False):
         hsv = cv.cvtColor(img, cv.COLOR_BGR2HSV)
-        # mask = cv.inRange(hsv, hsv_range[0], hsv_range[1])
-        # scale = self.compute_target_scale(mask)
-        scale = 2.0
+        mask = cv.inRange(hsv, hsv_range[0], hsv_range[1])
+        scale = self.compute_target_scale(mask)
+        # scale = 2.0
 
         img = cv.resize(hsv, None, fx=scale, fy=scale, interpolation=cv.INTER_CUBIC)
         img = cv.inRange(img, hsv_range[0], hsv_range[1])
@@ -61,7 +62,7 @@ class PytesseractReader:
 
         if erode:
             kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2, 2))
-            img = cv.erode(img, kernel, iterations=1)
+            img = cv.erode(img, kernel, iterations=2)
 
         return img
 
@@ -83,6 +84,7 @@ class PytesseractReader:
             config="--psm 6 -c tessedit_char_whitelist=0123456789/*+-()=",
             timeout=5,
         )
+        # string, low_conf = self.parse_tesseract_data(data)
         return self.normalize_tesseract_data(string)
 
     def read_word(self, img: MatLike, transform: bool = True) -> str:

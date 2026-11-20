@@ -16,13 +16,14 @@ class Score:
     #### SHOULD WE READ AND MEMO ONLY FRAMS THAT DO NOT HAVE +, - (just pure numbers)?
     _memo_blue_box: MatLike | None = None
     _memo_red_box: MatLike | None = None
+    _locked_reading: bool = False
 
     def _has_box_changed(self, new_frame: MatLike, memo_frame: MatLike, ):
         match = cv.matchTemplate(new_frame, memo_frame, cv.TM_CCOEFF_NORMED)
         _, diff, _, _ = cv.minMaxLoc(match)
         return diff < 0.9
 
-    def has_changed(self, img: MatLike) -> bool:
+    def has_score_changed(self, img: MatLike) -> bool:
         new_blue_frame, new_red_frame = self.crop_frames(img)
 
         if self._memo_blue_box is None or self._memo_red_box is None:
@@ -67,7 +68,10 @@ class Score:
 
     def values(self): return (self._blue, self._red)
 
-    # ignore frames that start with + or -, sadly we must read them...
+    # TODO: 
+    # optimize reading:
+    # 1. on start values are read 2 times
+    # 2. when game transitions, score is read, avoid it, lock it in those cases?
     def _read_values(self, blue: MatLike, red: MatLike) -> bool:
         blue_v = self.imreader.read_decimal(blue)
         red_v = self.imreader.read_decimal(red)
@@ -79,6 +83,7 @@ class Score:
             read = True
             if blue_v.startswith(("+", "-")):
                 self._blue += int(blue_v)
+                self._locked_reading = True
             else:
                 self._blue = int(blue_v)
 
@@ -86,27 +91,27 @@ class Score:
             read = True
             if red_v.startswith(("+", "-")): 
                 self._red += int(red_v)
+                self._locked_reading = True
             else:
                 self._red = int(red_v)
 
         return read
 
-        # if not red_v.startswith(("+", "-")) and not blue_v.startswith(("+", "-")):
-        #     self._memo_blue_box = blue
-        #     self._memo_red_box = red
-        #     return True
-
-        # return False
-
     def read_from_frame(self, img: MatLike) -> bool:
         assert self._blue_box, "blue score box isn't set"
         assert self._red_box, "red score box isn't set"
 
-        if not self.has_changed(img): 
-            # print("SCORE: not changed, skip reading")
+        if not self.has_score_changed(img): 
             return False
 
-        return self._read_values(self._blue_box.crop(img), self._red_box.crop(img))
+        if self._locked_reading: 
+            self._locked_reading = False
+            return False
+
+        blue_crop = self._blue_box.crop(img)
+        red_crop = self._red_box.crop(img)
+
+        return self._read_values(blue_crop, red_crop)
 
     def is_mostly_blue(self, cropped: MatLike) -> bool:
         return self.blue_box_px_share(cropped) > BLUE_SHARE_THRESHOLD

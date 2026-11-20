@@ -133,19 +133,18 @@ class Episode:
 
         frame_iterated = 0
         while cap.grab():
-            if self.ended(): 
-                print("episode ended")
-                return
-
             if frame_iterated % frame_spread == 0:
                 ok, img = cap.retrieve()
                 assert ok, "assert: must retrieve the frame"
 
-                # self.scoreboard.read_from_frame(img)
-                # print("DATA:", self.scoreboard.serialize())
+                # if ended and scoreboard in firme
+                # read it, then exit
+                if self.ended():
+                    if self.scoreboard.in_frame(img):
+                        self.scoreboard.read_from_frame(img)
+                    return
 
                 self.process_frame(img, cap.get(cv.CAP_PROP_POS_MSEC))
-                # imshow("main frame", img)
 
             frame_iterated += 1
 

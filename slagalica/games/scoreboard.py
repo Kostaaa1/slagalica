@@ -34,11 +34,13 @@ class Scoreboard:
         BoxPos(min_x=477, max_x=560, min_y=396, max_y=435),
     ]
 
-    def in_frame(self, img: MatLike) -> bool:
+    def in_frame(self, img: MatLike) -> bool: 
         return False
 
     def _read_score(self, img: MatLike, box: BoxPos) -> int:
-        return int(self.imreader.read_decimal(box.crop(img)))
+        crop = box.crop(img)
+        val = self.imreader.read_decimal(crop)
+        return int(val)
 
     def read_from_frame(self, img: MatLike):
         self.blue_total = self._read_score(img, self.blue_total_box)
