@@ -5,3 +5,11 @@ __pycache__/
 .venv
 static/videos
 static/frames
+DS_Store
+.env
+.env.*
+!.env.example
+*.mp4
+test_frames/
+/crop_*.png
+node_modules/
